@@ -29,6 +29,26 @@ public static class E445SaveSystem
     private const string CheckpointZKey = "e445_checkpoint_z";
     private const string HasCheckpointKey = "e445_has_checkpoint";
     private const string SurvivalBestWaveKey = "e445_survival_best_wave";
+    private const string SnapshotChapterKey = "e445_snapshot_chapter";
+    private const string SnapshotHealthKey = "e445_snapshot_health";
+    private const string SnapshotFuelKey = "e445_snapshot_fuel";
+    private const string SnapshotWeaponKey = "e445_snapshot_weapon";
+    private const string SnapshotPulseAmmoKey = "e445_snapshot_pulse_ammo";
+    private const string SnapshotPulseReserveKey = "e445_snapshot_pulse_reserve";
+    private const string SnapshotShotgunAmmoKey = "e445_snapshot_shotgun_ammo";
+    private const string SnapshotShotgunReserveKey = "e445_snapshot_shotgun_reserve";
+
+    public struct PlayerSnapshot
+    {
+        public Vector3 Position;
+        public float Health;
+        public float BloodFuel;
+        public int WeaponIndex;
+        public int PulseAmmo;
+        public int PulseReserve;
+        public int ShotgunAmmo;
+        public int ShotgunReserve;
+    }
 
     public static int SentinelKills { get { return Mathf.Max(0, PlayerPrefs.GetInt(SentinelKillsKey, 0)); } }
     public static int BossWins { get { return Mathf.Max(0, PlayerPrefs.GetInt(BossWinsKey, 0)); } }
@@ -89,6 +109,43 @@ public static class E445SaveSystem
     {
         PlayerPrefs.SetInt(StoryChoiceKey, 0);
         PlayerPrefs.Save();
+    }
+
+    public static void SavePlayerSnapshot(int chapter, Vector3 position, float health, float bloodFuel,
+        int weaponIndex, int pulseAmmo, int pulseReserve, int shotgunAmmo, int shotgunReserve)
+    {
+        chapter = Mathf.Clamp(chapter, 1, 8);
+        SaveCheckpoint(chapter, position);
+        PlayerPrefs.SetInt(SnapshotChapterKey, chapter);
+        PlayerPrefs.SetFloat(SnapshotHealthKey, Mathf.Clamp(health, 1f, 100f));
+        PlayerPrefs.SetFloat(SnapshotFuelKey, Mathf.Clamp(bloodFuel, 0f, 100f));
+        PlayerPrefs.SetInt(SnapshotWeaponKey, Mathf.Clamp(weaponIndex, 0, 2));
+        PlayerPrefs.SetInt(SnapshotPulseAmmoKey, Mathf.Clamp(pulseAmmo, 0, 999));
+        PlayerPrefs.SetInt(SnapshotPulseReserveKey, Mathf.Clamp(pulseReserve, 0, 9999));
+        PlayerPrefs.SetInt(SnapshotShotgunAmmoKey, Mathf.Clamp(shotgunAmmo, 0, 999));
+        PlayerPrefs.SetInt(SnapshotShotgunReserveKey, Mathf.Clamp(shotgunReserve, 0, 9999));
+        PlayerPrefs.Save();
+    }
+
+    public static bool TryLoadPlayerSnapshot(int chapter, out PlayerSnapshot snapshot)
+    {
+        snapshot = new PlayerSnapshot();
+        if (PlayerPrefs.GetInt(SnapshotChapterKey, 0) != chapter ||
+            PlayerPrefs.GetInt(HasCheckpointKey, 0) != 1 ||
+            PlayerPrefs.GetInt(CheckpointChapterKey, 0) != chapter) return false;
+
+        snapshot.Position = new Vector3(
+            PlayerPrefs.GetFloat(CheckpointXKey, 0f),
+            0.1f,
+            PlayerPrefs.GetFloat(CheckpointZKey, 0f));
+        snapshot.Health = Mathf.Clamp(PlayerPrefs.GetFloat(SnapshotHealthKey, 100f), 1f, 100f);
+        snapshot.BloodFuel = Mathf.Clamp(PlayerPrefs.GetFloat(SnapshotFuelKey, 0f), 0f, 100f);
+        snapshot.WeaponIndex = Mathf.Clamp(PlayerPrefs.GetInt(SnapshotWeaponKey, 0), 0, 2);
+        snapshot.PulseAmmo = Mathf.Clamp(PlayerPrefs.GetInt(SnapshotPulseAmmoKey, 120), 0, 999);
+        snapshot.PulseReserve = Mathf.Clamp(PlayerPrefs.GetInt(SnapshotPulseReserveKey, 360), 0, 9999);
+        snapshot.ShotgunAmmo = Mathf.Clamp(PlayerPrefs.GetInt(SnapshotShotgunAmmoKey, 24), 0, 999);
+        snapshot.ShotgunReserve = Mathf.Clamp(PlayerPrefs.GetInt(SnapshotShotgunReserveKey, 72), 0, 9999);
+        return true;
     }
 
     public static void SaveCheckpoint(int chapter, Vector3 position)
