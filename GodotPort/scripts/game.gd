@@ -439,14 +439,14 @@ func _attack() -> void:
 func _reload() -> void:
     if weapon == 1 and pulse_reserve > 0:
         var need = 30 - pulse_ammo
-        var load = min(need, pulse_reserve)
-        pulse_ammo += load
-        pulse_reserve -= load
+        var rounds_to_load = min(need, pulse_reserve)
+        pulse_ammo += rounds_to_load
+        pulse_reserve -= rounds_to_load
     elif weapon == 2 and shotgun_reserve > 0:
         var need = 6 - shotgun_ammo
-        var load = min(need, shotgun_reserve)
-        shotgun_ammo += load
-        shotgun_reserve -= load
+        var rounds_to_load = min(need, shotgun_reserve)
+        shotgun_ammo += rounds_to_load
+        shotgun_reserve -= rounds_to_load
 
 func _interact() -> void:
     for item in pickups:
