@@ -17,6 +17,9 @@ public static class E445SaveSystem
     private const string ChapterFourCompletionsKey = "e445_chapter_four_completions";
     private const string ChapterFiveCompletionsKey = "e445_chapter_five_completions";
     private const string ChapterSixCompletionsKey = "e445_chapter_six_completions";
+    private const string ChapterSevenCompletionsKey = "e445_chapter_seven_completions";
+    private const string ChapterEightCompletionsKey = "e445_chapter_eight_completions";
+    private const string StoryChoiceKey = "e445_story_choice";
 
     public static int SentinelKills { get { return Mathf.Max(0, PlayerPrefs.GetInt(SentinelKillsKey, 0)); } }
     public static int BossWins { get { return Mathf.Max(0, PlayerPrefs.GetInt(BossWinsKey, 0)); } }
@@ -29,6 +32,16 @@ public static class E445SaveSystem
     public static int ChapterFourCompletions { get { return Mathf.Max(0, PlayerPrefs.GetInt(ChapterFourCompletionsKey, 0)); } }
     public static int ChapterFiveCompletions { get { return Mathf.Max(0, PlayerPrefs.GetInt(ChapterFiveCompletionsKey, 0)); } }
     public static int ChapterSixCompletions { get { return Mathf.Max(0, PlayerPrefs.GetInt(ChapterSixCompletionsKey, 0)); } }
+    public static int ChapterSevenCompletions { get { return Mathf.Max(0, PlayerPrefs.GetInt(ChapterSevenCompletionsKey, 0)); } }
+    public static int ChapterEightCompletions { get { return Mathf.Max(0, PlayerPrefs.GetInt(ChapterEightCompletionsKey, 0)); } }
+    public static int StoryChoice { get { return Mathf.Clamp(PlayerPrefs.GetInt(StoryChoiceKey, 0), 0, 2); } }
+
+    public static void SetStoryChoice(int choice)
+    {
+        if (choice < 1 || choice > 2) return;
+        PlayerPrefs.SetInt(StoryChoiceKey, choice);
+        PlayerPrefs.Save();
+    }
 
     public static void RecordSentinelDefeated()
     {
@@ -84,6 +97,20 @@ public static class E445SaveSystem
     {
         Increment(ChapterSixCompletionsKey, 1);
         if (UnlockedChapter < 7) PlayerPrefs.SetInt(UnlockedChapterKey, 7);
+        PlayerPrefs.Save();
+    }
+
+    public static void RecordChapterSevenComplete()
+    {
+        Increment(ChapterSevenCompletionsKey, 1);
+        if (UnlockedChapter < 8) PlayerPrefs.SetInt(UnlockedChapterKey, 8);
+        PlayerPrefs.Save();
+    }
+
+    public static void RecordChapterEightComplete()
+    {
+        Increment(ChapterEightCompletionsKey, 1);
+        if (UnlockedChapter < 8) PlayerPrefs.SetInt(UnlockedChapterKey, 8);
         PlayerPrefs.Save();
     }
 
