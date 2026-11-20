@@ -61,3 +61,10 @@ This is still a source prototype. It has not yet been imported, compiled, or tes
 - Three green repair cells restore up to 35 health each and are consumed on pickup.
 - The First Guardian now uses a phase-scaled energy-wave attack at medium range as well as a close-range strike.
 - Controls: 1/2/3 switch weapons, R reloads ranged weapons, left mouse attacks, right mouse attempts a counter, Q dashes, Space jumps, Shift sprints, Esc pauses.
+
+
+### Blood-to-fuel mechanic
+- E445 converts the blood essence of defeated Arcadia sentinels into usable energy.
+- Each sentinel drops a glowing red blood-essence orb; walk close to absorb it for 35 blood fuel (maximum 100).
+- The Q dash consumes 20 blood fuel and performs a stronger burst. If the tank is empty, the dash is unavailable until more blood essence is collected.
+- The HUD displays the current blood-fuel reserve.
