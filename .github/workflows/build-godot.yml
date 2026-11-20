@@ -1,0 +1,45 @@
+name: Build E445 Godot Windows
+
+on:
+  push:
+    branches: [godot-port]
+    paths:
+      - "GodotPort/**"
+      - ".github/workflows/build-godot.yml"
+  workflow_dispatch:
+
+jobs:
+  export-windows:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Godot 3.6.3 and export templates
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.local/share/godot/templates/3.6.3.stable"
+          curl -L --fail -o /tmp/godot.zip https://github.com/godotengine/godot/releases/download/3.6.3-stable/Godot_v3.6.3-stable_linux_headless.64.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          sudo install -m 0755 /tmp/godot/Godot_v3.6.3-stable_linux_headless.64 /usr/local/bin/godot
+          curl -L --fail -o /tmp/templates.tpz https://github.com/godotengine/godot/releases/download/3.6.3-stable/Godot_v3.6.3-stable_export_templates.tpz
+          unzip -q /tmp/templates.tpz -d /tmp/godot-templates
+          mkdir -p "$HOME/.local/share/godot/templates/3.6.3.stable"
+          cp -a /tmp/godot-templates/templates/. "$HOME/.local/share/godot/templates/3.6.3.stable/"
+
+      - name: Validate project and scripts
+        run: |
+          godot --path GodotPort --editor --quit
+
+      - name: Export Windows x64
+        run: |
+          mkdir -p Release
+          godot --path GodotPort --export "Windows Desktop" Release/E445.exe
+
+      - name: Upload game
+        uses: actions/upload-artifact@v4
+        with:
+          name: E445-Godot-Windows-x64
+          path: Release/E445.exe
+          if-no-files-found: error
