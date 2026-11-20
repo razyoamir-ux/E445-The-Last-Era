@@ -84,6 +84,15 @@ public class E445Menu : MonoBehaviour
         return GUI.Button(new Rect(x + w * 0.18f, y, w * 0.64f, 48), text, button);
     }
 
+    public void ResetToMainMenu()
+    {
+        started = false;
+        page = Page.Main;
+        enabled = true;
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+    }
+
     private void SaveSettings()
     {
         E445Settings.Music = music; E445Settings.Sfx = sfx; E445Settings.Sensitivity = sensitivity;
