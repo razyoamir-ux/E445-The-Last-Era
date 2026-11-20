@@ -32,6 +32,11 @@ public class E445Gameplay : MonoBehaviour
     private Transform[] memoryFragments;
     private int fragmentsCollected;
     private Transform extractionBeacon;
+    private Transform checkpointMarker;
+    private Vector3 checkpointPosition;
+    private float nextCheckpointZ;
+    private int respawnsRemaining = 2;
+    private bool checkpointReached;
     private Transform[] sevenGateNodes;
     private int gatesActivated;
     private Transform[] creatorTerminals;
@@ -100,6 +105,7 @@ public class E445Gameplay : MonoBehaviour
         else if (chapterIndex == 7) BuildChapterSevenWorld();
         else if (chapterIndex == 8) BuildChapterEightWorld();
         else BuildWorld();
+        SetupCheckpoint();
         ShowSubtitle(chapterIndex == 2 ? "E445: شهر بی‌نام... انگار خاطرات اینجا زنده‌اند." : chapterIndex == 3 ? "E445: کتابخانه فراموش‌شدگان... هر کتاب، خاطره یک زندگی است." : chapterIndex == 4 ? "E445: هفت دروازه... هر کدام یک انتخاب، هر انتخاب بهایی دارد." : chapterIndex == 5 ? "E445: سازندگانم حقیقت را پنهان کردند؛ اینجا رد خون آن‌هاست." : chapterIndex == 6 ? "E445: فرمان آخر فعال شده؛ باید پیش از پاک‌سازی، آن را متوقف کنم." : "E445: اینجا کجاست؟ چرا صدایم... در ذهنم است؟", 5f);
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
@@ -892,6 +898,51 @@ public class E445Gameplay : MonoBehaviour
         r.material.color = color;
     }
 
+    private void SetupCheckpoint()
+    {
+        if (playerRoot == null) return;
+        checkpointPosition = playerRoot.position;
+        nextCheckpointZ = playerRoot.position.z + 16f;
+        GameObject marker = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        marker.name = "E445 Midpoint Checkpoint";
+        marker.transform.position = new Vector3(playerRoot.position.x, 0.12f, nextCheckpointZ);
+        marker.transform.localScale = new Vector3(1.35f, 0.12f, 1.35f);
+        SetColor(marker, new Color(0.12f, 0.72f, 0.86f));
+        checkpointMarker = marker.transform;
+    }
+
+    private void UpdateCheckpoint()
+    {
+        if (checkpointReached || playerRoot == null || playerRoot.position.z < nextCheckpointZ) return;
+        checkpointReached = true;
+        checkpointPosition = new Vector3(playerRoot.position.x, 0.1f, nextCheckpointZ);
+        if (checkpointMarker != null) Destroy(checkpointMarker.gameObject);
+        checkpointMarker = null;
+        ShowSubtitle("ایستگاه ذخیره فعال شد؛ در صورت شکست می‌توانی از این نقطه ادامه بدهی.", 3.2f);
+    }
+
+    private void RespawnAtCheckpoint()
+    {
+        if (respawnsRemaining <= 0) return;
+        respawnsRemaining--;
+        gameOver = false;
+        paused = false;
+        playerHealth = 70f;
+        verticalVelocity = 0f;
+        parryWindowTimer = 0f;
+        bloodOverdriveTimer = 0f;
+        if (controller != null)
+        {
+            controller.enabled = false;
+            playerRoot.position = checkpointPosition;
+            controller.enabled = true;
+        }
+        Time.timeScale = 1f;
+        Cursor.lockState = CursorLockMode.Locked;
+        Cursor.visible = false;
+        ShowSubtitle("E445 دوباره فعال شد؛ جان باقی‌مانده: " + respawnsRemaining, 3f);
+    }
+
     private void Update()
     {
         if (gameOver || victory) { if (Input.GetKeyDown(KeyCode.Return)) ReturnToMenu(); return; }
@@ -913,6 +964,7 @@ public class E445Gameplay : MonoBehaviour
 
         Look();
         Move();
+        UpdateCheckpoint();
         CollectMedkits();
         if (chapterIndex >= 2 && chapterIndex <= 3) { CollectMemoryFragments(); CheckExtraction(); }
         if (chapterIndex == 4) { CheckSevenGatesInteraction(); if (gatesActivated >= 7 && enemiesRemaining <= 0 && extractionBeacon != null && Vector3.Distance(playerRoot.position, extractionBeacon.position) <= 3.2f) Win(); }
@@ -1330,7 +1382,7 @@ public class E445Gameplay : MonoBehaviour
             titleStyle = new GUIStyle(GUI.skin.label) { fontSize = 34, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, normal = { textColor = new Color(0.35f, 0.82f, 1f) } };
         }
         GUI.Label(new Rect(22, 18, 520, 30), "E445  |  " + Mathf.CeilToInt(playerHealth) + " HP  |  " + E445Progression.Credits + " V  |  سختی: " + E445Settings.DifficultyName, hudStyle);
-        GUI.Label(new Rect(22, 110, 320, 26), "سوخت خونی: " + Mathf.RoundToInt(bloodFuel) + "/100  |  جاخالی: 20  |  فوران: " + (bloodOverdriveTimer > 0f ? Mathf.CeilToInt(bloodOverdriveTimer) + "s" : "F"), hudStyle);
+        GUI.Label(new Rect(22, 110, 320, 26), "سوخت خونی: " + Mathf.RoundToInt(bloodFuel) + "/100  |  جان ذخیره: " + respawnsRemaining + "  |  فوران: " + (bloodOverdriveTimer > 0f ? Mathf.CeilToInt(bloodOverdriveTimer) + "s" : "F"), hudStyle);
         GUI.Label(new Rect(22, 50, 540, 28), objective, hudStyle);
         string ammoText = weaponIndex == 1 ? " | مهمات: " + pulseAmmo + "/" + pulseReserve : weaponIndex == 2 ? " | مهمات: " + shotgunAmmo + "/" + shotgunReserve : " | بی‌نهایت";
         GUI.Label(new Rect(22, 82, 480, 26), "سلاح: " + weaponNames[weaponIndex] + ammoText, hudStyle);
@@ -1365,8 +1417,10 @@ public class E445Gameplay : MonoBehaviour
             GUI.Box(new Rect(Screen.width / 2 - 220, Screen.height / 2 - 100, 440, 200), "");
             GUI.Label(new Rect(Screen.width / 2 - 200, Screen.height / 2 - 75, 400, 55), victory ? "پیروزی" : "شکست", titleStyle);
             GUI.Label(new Rect(Screen.width / 2 - 200, Screen.height / 2 - 15, 400, 35), victory ? "فصل با موفقیت تمام شد" : "برای تلاش دوباره فصل را شروع کن", hudStyle);
-            if (GUI.Button(new Rect(Screen.width / 2 - 170, Screen.height / 2 + 32, 160, 40), "تکرار فصل")) RestartChapter();
-            if (GUI.Button(new Rect(Screen.width / 2 + 10, Screen.height / 2 + 32, 160, 40), "بازگشت به منو")) ReturnToMenu();
+            if (gameOver && respawnsRemaining > 0 && GUI.Button(new Rect(Screen.width / 2 - 170, Screen.height / 2 + 28, 160, 40), "ادامه از ایستگاه"))
+                RespawnAtCheckpoint();
+            if (GUI.Button(new Rect(Screen.width / 2 - 170, Screen.height / 2 + 76, 160, 40), "تکرار فصل")) RestartChapter();
+            if (GUI.Button(new Rect(Screen.width / 2 + 10, Screen.height / 2 + 76, 160, 40), "بازگشت به منو")) ReturnToMenu();
         }
         else if (!paused)
         {
