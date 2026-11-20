@@ -301,6 +301,12 @@ func _quit_game() -> void:
 
 func _start_world(resume := false) -> void:
     _clear_menu()
+    enemies.clear()
+    pickups.clear()
+    chapter_progress = 0
+    echoes_found = 0
+    finished = false
+    paused = false
     for child in get_children():
         if child != save_system:
             child.queue_free()
