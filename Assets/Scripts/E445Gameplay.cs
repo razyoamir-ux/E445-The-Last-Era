@@ -35,6 +35,7 @@ public class E445Gameplay : MonoBehaviour
     private int shotgunAmmo = 24, shotgunReserve = 72;
     private float reloadTimer;
     private bool reloading;
+    private Transform[] medkits;
 
     public static void Begin()
     {
@@ -120,6 +121,19 @@ public class E445Gameplay : MonoBehaviour
             enemiesRemaining++;
         }
 
+        medkits = new Transform[3];
+        Vector3[] medkitPositions = { new Vector3(-10f, 0.35f, -5f), new Vector3(10f, 0.35f, -4f), new Vector3(0f, 0.35f, 13f) };
+        for (int i = 0; i < medkitPositions.Length; i++)
+        {
+            GameObject kit = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            kit.name = "Emergency Repair Cell";
+            kit.transform.position = medkitPositions[i];
+            kit.transform.localScale = new Vector3(0.55f, 0.55f, 0.55f);
+            kit.transform.rotation = Quaternion.Euler(0f, 45f, 0f);
+            SetColor(kit, new Color(0.12f, 0.85f, 0.42f));
+            medkits[i] = kit.transform;
+        }
+
         GameObject core = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         core.name = "Guardian Core";
         core.transform.SetParent(boss);
@@ -155,6 +169,7 @@ public class E445Gameplay : MonoBehaviour
 
         Look();
         Move();
+        CollectMedkits();
         Combat();
         UpdateBoss();
     }
@@ -189,6 +204,27 @@ public class E445Gameplay : MonoBehaviour
             dashCooldown = 1.4f;
         }
         controller.Move((move * speed + Vector3.up * verticalVelocity) * Time.deltaTime);
+    }
+
+    private void CollectMedkits()
+    {
+        if (medkits == null) return;
+        for (int i = 0; i < medkits.Length; i++)
+        {
+            if (medkits[i] == null) continue;
+            if (Vector3.Distance(playerRoot.position, medkits[i].position) <= 1.65f)
+            {
+                if (playerHealth >= 100f)
+                {
+                    ShowSubtitle("سلامتی کامل است؛ سلول ترمیم را برای بعد نگه دار.", 1.3f);
+                    continue;
+                }
+                playerHealth = Mathf.Min(100f, playerHealth + 35f);
+                Destroy(medkits[i].gameObject);
+                medkits[i] = null;
+                ShowSubtitle("سلول ترمیم جذب شد: +35 سلامتی", 1.8f);
+            }
+        }
     }
 
     private void Combat()
