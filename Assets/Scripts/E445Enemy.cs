@@ -70,7 +70,7 @@ public class E445Enemy : MonoBehaviour
             if (windupTimer <= 0f)
             {
                 SetFlash(baseColor);
-                game.DamagePlayer(damage, "ضربه نگهبان به تو برخورد کرد!");
+                game.DamagePlayer(damage, "ضربه نگهبان به تو برخورد کرد!", false, this);
                 attackTimer = attackInterval;
             }
         }
