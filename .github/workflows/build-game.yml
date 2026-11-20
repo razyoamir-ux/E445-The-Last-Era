@@ -37,3 +37,35 @@ jobs:
           name: E445-Windows-x64
           path: Build/Windows
           if-no-files-found: error
+
+  package-installer:
+    name: Build compressed Windows installer
+    runs-on: windows-latest
+    needs: build-windows
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download Unity player
+        uses: actions/download-artifact@v4
+        with:
+          name: E445-Windows-x64
+          path: Build/Windows
+
+      - name: Install Inno Setup
+        run: choco install innosetup --yes --no-progress
+
+      - name: Compile compressed installer
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\\Inno Setup 6\\ISCC.exe"
+          if (!(Test-Path $iscc)) { throw "Inno Setup compiler not found: $iscc" }
+          & $iscc "Installer\\E445-Setup.iss"
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE" }
+
+      - name: Upload compressed installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: E445-Compressed-Setup
+          path: Release/E445-Setup.exe
+          if-no-files-found: error
