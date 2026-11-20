@@ -1404,27 +1404,30 @@ public class E445Gameplay : MonoBehaviour
                 muzzleFlash.gameObject.SetActive(true);
                 muzzleFlashTimer = 0.055f;
             }
-            RaycastHit hit;
             if (E445Audio.Instance != null) E445Audio.Instance.PlayWeaponPulse();
-            if (Physics.Raycast(playerCamera.transform.position, playerCamera.transform.forward, out hit, range))
+            if (weaponIndex == 2)
             {
-                E445Enemy target = hit.transform.GetComponent<E445Enemy>();
-                if (target != null)
+                // Six small spread rays give the heavy shotgun a real close-range pattern.
+                bool hitAnyPellet = false;
+                for (int pellet = 0; pellet < 6; pellet++)
                 {
-                    target.TakeDamage(damage * E445Progression.DamageMultiplier * bloodPower);
-                    ShowSubtitle(weaponNames[weaponIndex] + (bloodPower > 1f ? ": ضربه تقویت‌شده با خون!" : ": هدف مورد اصابت قرار گرفت."), 1.1f);
-                }
-                else if (boss != null && (hit.transform == boss || hit.transform.IsChildOf(boss)))
-                {
-                    if (enemiesRemaining > 0)
+                    Vector3 direction = playerCamera.transform.forward
+                        + playerCamera.transform.right * Random.Range(-0.085f, 0.085f)
+                        + playerCamera.transform.up * Random.Range(-0.07f, 0.07f);
+                    RaycastHit pelletHit;
+                    if (Physics.Raycast(playerCamera.transform.position, direction.normalized, out pelletHit, range))
                     {
-                        ShowSubtitle("هسته نگهبان با حضور نگهبانان آرکادیا محافظت می‌شود!", 1.8f);
-                        return;
+                        hitAnyPellet = ApplyWeaponHit(pelletHit, damage / 6f * E445Progression.DamageMultiplier * bloodPower) || hitAnyPellet;
+                        if (victory) break;
                     }
-                    bossHealth -= damage * (bossPhase == 1 ? 1f : 0.78f) * E445Progression.DamageMultiplier * bloodPower;
-                    ShowSubtitle(weaponNames[weaponIndex] + ": زره نگهبان آسیب دید!", 1.4f);
-                    if (bossHealth <= 0) Win();
                 }
+                if (!hitAnyPellet) ShowSubtitle("شلیک شاتگان به هدف نرسید.", 0.8f);
+            }
+            else
+            {
+                RaycastHit hit;
+                if (Physics.Raycast(playerCamera.transform.position, playerCamera.transform.forward, out hit, range))
+                    ApplyWeaponHit(hit, damage * E445Progression.DamageMultiplier * bloodPower);
             }
         }
         if (Input.GetMouseButtonDown(1) && attackCooldown <= 0f)
@@ -1433,6 +1436,31 @@ public class E445Gameplay : MonoBehaviour
             parryWindowTimer = 0.32f;
             ShowSubtitle("آماده‌باش دفاعی! ضربه را در لحظه مناسب دفع کن.", 0.8f);
         }
+    }
+
+    private bool ApplyWeaponHit(RaycastHit hit, float damageAmount)
+    {
+        E445Enemy target = hit.transform.GetComponentInParent<E445Enemy>();
+        if (target != null)
+        {
+            target.TakeDamage(damageAmount);
+            ShowSubtitle(weaponNames[weaponIndex] + (bloodOverdriveTimer > 0f ? ": ضربه تقویت‌شده با خون!" : ": هدف مورد اصابت قرار گرفت."), 1.1f);
+            return true;
+        }
+
+        if (boss != null && (hit.transform == boss || hit.transform.IsChildOf(boss)))
+        {
+            if (enemiesRemaining > 0)
+            {
+                ShowSubtitle("هسته نگهبان با حضور نگهبانان آرکادیا محافظت می‌شود!", 1.8f);
+                return false;
+            }
+            bossHealth -= damageAmount * (bossPhase == 1 ? 1f : 0.78f);
+            ShowSubtitle(weaponNames[weaponIndex] + ": زره نگهبان آسیب دید!", 1.2f);
+            if (bossHealth <= 0f) Win();
+            return true;
+        }
+        return false;
     }
 
     private void StartReload()
