@@ -13,6 +13,7 @@ public class E445Gameplay : MonoBehaviour
     private Transform playerRoot;
     private Camera playerCamera;
     private Transform boss;
+    private Transform campaignBoss;
     private float playerHealth = 100f;
     private float bossHealth = 260f;
     private float verticalVelocity;
@@ -105,6 +106,7 @@ public class E445Gameplay : MonoBehaviour
         else if (chapterIndex == 7) BuildChapterSevenWorld();
         else if (chapterIndex == 8) BuildChapterEightWorld();
         else BuildWorld();
+        if (chapterIndex >= 2 && chapterIndex <= 6 || chapterIndex == 8) SpawnCampaignBoss();
         SetupCheckpoint();
         ShowSubtitle(chapterIndex == 2 ? "E445: شهر بی‌نام... انگار خاطرات اینجا زنده‌اند." : chapterIndex == 3 ? "E445: کتابخانه فراموش‌شدگان... هر کتاب، خاطره یک زندگی است." : chapterIndex == 4 ? "E445: هفت دروازه... هر کدام یک انتخاب، هر انتخاب بهایی دارد." : chapterIndex == 5 ? "E445: سازندگانم حقیقت را پنهان کردند؛ اینجا رد خون آن‌هاست." : chapterIndex == 6 ? "E445: فرمان آخر فعال شده؛ باید پیش از پاک‌سازی، آن را متوقف کنم." : "E445: اینجا کجاست؟ چرا صدایم... در ذهنم است؟", 5f);
         Cursor.lockState = CursorLockMode.Locked;
@@ -202,6 +204,85 @@ public class E445Gameplay : MonoBehaviour
     }
 
  
+    private void SpawnCampaignBoss()
+    {
+        Vector3 position;
+        PrimitiveType shape;
+        Color color;
+        float hp;
+        float damage;
+        string bossName;
+
+        switch (chapterIndex)
+        {
+            case 2:
+                position = new Vector3(0f, 1.45f, 33f); shape = PrimitiveType.Capsule;
+                color = new Color(0.52f, 0.36f, 0.12f); hp = 230f; damage = 16f;
+                bossName = "شهردار بی‌نام | نگهبان خاطرات";
+                break;
+            case 3:
+                position = new Vector3(0f, 1.5f, 20.5f); shape = PrimitiveType.Cube;
+                color = new Color(0.42f, 0.2f, 0.62f); hp = 260f; damage = 17f;
+                bossName = "کتابدار خاموش | نگهبان آرشیو";
+                break;
+            case 4:
+                position = new Vector3(6f, 1.5f, 34f); shape = PrimitiveType.Cylinder;
+                color = new Color(0.58f, 0.25f, 0.12f); hp = 285f; damage = 18f;
+                bossName = "داور هفتم | نگهبان دروازه";
+                break;
+            case 5:
+                position = new Vector3(10f, 1.5f, 34f); shape = PrimitiveType.Capsule;
+                color = new Color(0.62f, 0.12f, 0.1f); hp = 320f; damage = 19f;
+                bossName = "معمار گناه | سلاح سازندگان";
+                break;
+            case 6:
+                position = new Vector3(10f, 1.5f, 28f); shape = PrimitiveType.Sphere;
+                color = new Color(0.12f, 0.48f, 0.58f); hp = 340f; damage = 20f;
+                bossName = "فرمانده خاموشی | قلب فرمان";
+                break;
+            default:
+                position = new Vector3(10f, 1.5f, 28f); shape = PrimitiveType.Cube;
+                bool preserve = E445SaveSystem.StoryChoice != 2;
+                color = preserve ? new Color(0.18f, 0.58f, 0.68f) : new Color(0.65f, 0.16f, 0.12f);
+                hp = preserve ? 380f : 420f;
+                damage = preserve ? 20f : 22f;
+                bossName = preserve ? "نگهبان سپیده‌دم | آخرین خاطره" : "جلاد رهایی | آخرین فرمان";
+                break;
+        }
+
+        GameObject elite = GameObject.CreatePrimitive(shape);
+        elite.name = bossName;
+        elite.transform.position = position;
+        elite.transform.localScale = chapterIndex == 4 ? new Vector3(1.65f, 1.8f, 1.65f) : new Vector3(1.8f, 2f, 1.8f);
+        SetColor(elite, color);
+        Renderer renderer = elite.GetComponent<Renderer>();
+        if (renderer != null)
+        {
+            renderer.material.EnableKeyword("_EMISSION");
+            renderer.material.SetColor("_EmissionColor", color * 0.22f);
+        }
+
+        // Distinct low-poly armor fins make each chapter guardian readable without external assets.
+        for (int i = 0; i < 2; i++)
+        {
+            GameObject fin = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            fin.name = "Guardian Armor Fin";
+            fin.transform.SetParent(elite.transform, false);
+            fin.transform.localPosition = new Vector3(i == 0 ? -0.72f : 0.72f, 0.35f, 0f);
+            fin.transform.localScale = new Vector3(0.42f, 1.15f, 0.38f);
+            fin.transform.localRotation = Quaternion.Euler(0f, 0f, i == 0 ? -18f : 18f);
+            SetColor(fin, color * 0.72f);
+            Collider finCollider = fin.GetComponent<Collider>();
+            if (finCollider != null) Destroy(finCollider);
+        }
+
+        E445Enemy ai = elite.AddComponent<E445Enemy>();
+        ai.Initialize(this, hp, damage, 2.8f, 2.1f, true);
+        campaignBoss = elite.transform;
+        enemiesRemaining++;
+        ShowSubtitle(bossName + " وارد میدان شد. هسته‌اش را هدف بگیر؛ حمله‌هایش را دفع کن.", 4.5f);
+    }
+
     private void BuildChapterTwoWorld()
     {
         RenderSettings.ambientLight = new Color(0.19f, 0.22f, 0.27f);
@@ -775,8 +856,9 @@ public class E445Gameplay : MonoBehaviour
         SetColor(exit, routeColor);
         extractionBeacon = exit.transform;
         objective = preserve
-            ? "مسیر خاطرات: سه نگهبان را شکست بده و به آینه آبی برس"
-            : "مسیر رهایی: چهار واحد امنیتی را شکست بده و به آینه سرخ برس";
+            ? "مسیر خاطرات: سه نگهبان و داور خاطرات را شکست بده؛ سپس به آینه آبی برس"
+            : "مسیر رهایی: چهار واحد امنیتی و جلاد سرخ را شکست بده؛ سپس به آینه سرخ برس";
+        SpawnCampaignBoss();
     }
 
     private void BuildChapterEightWorld()
@@ -1407,6 +1489,18 @@ public class E445Gameplay : MonoBehaviour
             GUI.color = Color.white;
         }
 
+        if (campaignBoss != null)
+        {
+            E445Enemy eliteAI = campaignBoss.GetComponent<E445Enemy>();
+            if (eliteAI != null)
+            {
+                GUI.Label(new Rect(Screen.width / 2 - 180, 18, 360, 26), campaignBoss.name, hudStyle);
+                GUI.Box(new Rect(Screen.width / 2 - 180, 48, 360, 16), "");
+                GUI.color = new Color(0.78f, 0.12f, 0.18f);
+                GUI.DrawTexture(new Rect(Screen.width / 2 - 176, 52, 352 * Mathf.Clamp01(eliteAI.CurrentHealth / eliteAI.MaximumHealth), 8), Texture2D.whiteTexture);
+                GUI.color = Color.white;
+            }
+        }
         if (!string.IsNullOrEmpty(interactionPrompt) && !paused && !victory && !gameOver)
             GUI.Label(new Rect(Screen.width * 0.25f, Screen.height - 72, Screen.width * 0.5f, 30), interactionPrompt, hudStyle);
         if (Time.time < subtitleUntil && !string.IsNullOrEmpty(subtitle))
