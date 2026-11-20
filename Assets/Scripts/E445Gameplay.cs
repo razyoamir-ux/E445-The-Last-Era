@@ -36,6 +36,8 @@ public class E445Gameplay : MonoBehaviour
     private int gatesActivated;
     private Transform[] creatorTerminals;
     private int terminalsActivated;
+    private Transform[] commandShards;
+    private int commandShardsCollected;
     private int enemiesRemaining;
     private int weaponIndex = 0;
     private string[] weaponNames = { "شمشیر انرژی", "تفنگ پالس", "شاتگان" };
@@ -57,7 +59,7 @@ public class E445Gameplay : MonoBehaviour
         if (Instance != null) { Instance.enabled = true; return; }
         GameObject root = new GameObject("E445 Gameplay");
         E445Gameplay game = root.AddComponent<E445Gameplay>();
-        game.chapterIndex = Mathf.Clamp(chapter, 1, 5);
+        game.chapterIndex = Mathf.Clamp(chapter, 1, 6);
     }
 
     private void Start()
@@ -67,8 +69,9 @@ public class E445Gameplay : MonoBehaviour
         else if (chapterIndex == 3) BuildChapterThreeWorld();
         else if (chapterIndex == 4) BuildChapterFourWorld();
         else if (chapterIndex == 5) BuildChapterFiveWorld();
+        else if (chapterIndex == 6) BuildChapterSixWorld();
         else BuildWorld();
-        ShowSubtitle(chapterIndex == 2 ? "E445: شهر بی‌نام... انگار خاطرات اینجا زنده‌اند." : chapterIndex == 3 ? "E445: کتابخانه فراموش‌شدگان... هر کتاب، خاطره یک زندگی است." : chapterIndex == 4 ? "E445: هفت دروازه... هر کدام یک انتخاب، هر انتخاب بهایی دارد." : chapterIndex == 5 ? "E445: سازندگانم حقیقت را پنهان کردند؛ اینجا رد خون آن‌هاست." : "E445: اینجا کجاست؟ چرا صدایم... در ذهنم است؟", 5f);
+        ShowSubtitle(chapterIndex == 2 ? "E445: شهر بی‌نام... انگار خاطرات اینجا زنده‌اند." : chapterIndex == 3 ? "E445: کتابخانه فراموش‌شدگان... هر کتاب، خاطره یک زندگی است." : chapterIndex == 4 ? "E445: هفت دروازه... هر کدام یک انتخاب، هر انتخاب بهایی دارد." : chapterIndex == 5 ? "E445: سازندگانم حقیقت را پنهان کردند؛ اینجا رد خون آن‌هاست." : chapterIndex == 6 ? "E445: فرمان آخر فعال شده؛ باید پیش از پاک‌سازی، آن را متوقف کنم." : "E445: اینجا کجاست؟ چرا صدایم... در ذهنم است؟", 5f);
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
     }
@@ -542,6 +545,88 @@ public class E445Gameplay : MonoBehaviour
         }
     }
 
+    private void BuildChapterSixWorld()
+    {
+        RenderSettings.ambientLight = new Color(0.12f, 0.2f, 0.25f);
+        RenderSettings.fog = false;
+        GameObject floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        floor.name = "Final Command Reactor Floor";
+        floor.transform.position = new Vector3(0f, -0.55f, 4f);
+        floor.transform.localScale = new Vector3(38f, 1f, 70f);
+        SetColor(floor, new Color(0.08f, 0.13f, 0.16f));
+
+        GameObject reactor = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        reactor.name = "Central Command Reactor";
+        reactor.transform.position = new Vector3(0f, 3f, 24f);
+        reactor.transform.localScale = new Vector3(7f, 3f, 7f);
+        SetColor(reactor, new Color(0.12f, 0.55f, 0.62f));
+
+        GameObject player = new GameObject("E445 Player");
+        playerRoot = player.transform; player.transform.position = new Vector3(0f, 0.1f, -26f);
+        controller = player.AddComponent<CharacterController>();
+        controller.height = 1.8f; controller.radius = 0.36f; controller.center = new Vector3(0f, 0.9f, 0f);
+        playerCamera = new GameObject("Player Camera").AddComponent<Camera>();
+        playerCamera.transform.SetParent(player.transform); playerCamera.transform.localPosition = new Vector3(0f, 1.58f, 0f);
+        playerCamera.fieldOfView = 75f; playerCamera.farClipPlane = 100f; playerCamera.nearClipPlane = 0.08f;
+        playerCamera.tag = "MainCamera";
+
+        commandShards = new Transform[3];
+        Vector3[] shardPositions = { new Vector3(-9f, 1.1f, -8f), new Vector3(9f, 1.1f, 8f), new Vector3(0f, 1.1f, 24f) };
+        for (int i = 0; i < shardPositions.Length; i++)
+        {
+            GameObject shard = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            shard.name = "Command Override Shard " + (i + 1);
+            shard.transform.position = shardPositions[i];
+            shard.transform.localScale = new Vector3(0.8f, 1.5f, 0.8f);
+            shard.transform.rotation = Quaternion.Euler(0f, 45f, 0f);
+            SetColor(shard, new Color(0.12f, 0.75f, 0.85f));
+            commandShards[i] = shard.transform;
+        }
+
+        Vector3[] guardPositions = { new Vector3(-5f, 1f, -12f), new Vector3(5f, 1f, -1f), new Vector3(-6f, 1f, 11f), new Vector3(6f, 1f, 20f) };
+        for (int i = 0; i < guardPositions.Length; i++)
+        {
+            GameObject guard = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            guard.name = "Command Execution Unit " + (i + 1);
+            guard.transform.position = guardPositions[i];
+            guard.transform.localScale = new Vector3(1.1f, 1.3f, 1.1f);
+            SetColor(guard, new Color(0.12f, 0.32f, 0.38f));
+            guard.AddComponent<E445Enemy>().Initialize(this, 105f, 13f, 2.2f, 2f);
+            enemiesRemaining++;
+        }
+
+        GameObject core = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        core.name = "Command Shutdown Core";
+        core.transform.position = new Vector3(0f, 2.1f, 34f);
+        core.transform.localScale = Vector3.one * 2.2f;
+        SetColor(core, new Color(0.9f, 0.55f, 0.12f));
+        extractionBeacon = core.transform;
+        objective = "هدف: سه قطعه فرمان را جمع کن (0/3)";
+    }
+
+    private void CollectCommandShards()
+    {
+        if (commandShards == null) return;
+        for (int i = 0; i < commandShards.Length; i++)
+        {
+            Transform shard = commandShards[i];
+            if (shard == null) continue;
+            shard.Rotate(Vector3.up, 75f * Time.deltaTime, Space.World);
+            if (Vector3.Distance(playerRoot.position, shard.position) <= 2f)
+            {
+                Destroy(shard.gameObject);
+                commandShards[i] = null;
+                commandShardsCollected++;
+                ShowSubtitle(commandShardsCollected == 3
+                    ? "E445: فرمان مرکزی دیگر مالک اراده من نیست."
+                    : "قطعه فرمان بازیابی شد؛ " + commandShardsCollected + " از 3.", 3f);
+                objective = "هدف: قطعه فرمان بعدی را پیدا کن (" + commandShardsCollected + "/3)";
+            }
+        }
+        if (commandShardsCollected >= 3)
+            objective = enemiesRemaining > 0 ? "فرمان آزاد شد؛ واحدهای اجرایی را نابود کن" : "فرمان آزاد شد؛ هسته خاموشی را لمس کن";
+    }
+
     private void CollectMemoryFragments()
     {
         if (memoryFragments == null) return;
@@ -614,6 +699,7 @@ public class E445Gameplay : MonoBehaviour
         if (chapterIndex >= 2 && chapterIndex <= 3) { CollectMemoryFragments(); CheckExtraction(); }
         if (chapterIndex == 4) { CheckSevenGatesInteraction(); if (gatesActivated >= 7 && enemiesRemaining <= 0 && extractionBeacon != null && Vector3.Distance(playerRoot.position, extractionBeacon.position) <= 3.2f) Win(); }
         if (chapterIndex == 5) { CheckCreatorTerminals(); if (terminalsActivated >= 3 && enemiesRemaining <= 0 && extractionBeacon != null && Vector3.Distance(playerRoot.position, extractionBeacon.position) <= 3.2f) Win(); }
+        if (chapterIndex == 6) { CollectCommandShards(); if (commandShardsCollected >= 3 && enemiesRemaining <= 0 && extractionBeacon != null && Vector3.Distance(playerRoot.position, extractionBeacon.position) <= 3.2f) Win(); }
         Combat();
         UpdateBoss();
     }
@@ -883,14 +969,15 @@ public class E445Gameplay : MonoBehaviour
         else if (chapterIndex == 2) E445SaveSystem.RecordChapterTwoComplete();
         else if (chapterIndex == 3) E445SaveSystem.RecordChapterThreeComplete();
         else if (chapterIndex == 4) E445SaveSystem.RecordChapterFourComplete();
-        else E445SaveSystem.RecordChapterFiveComplete();
+        else if (chapterIndex == 5) E445SaveSystem.RecordChapterFiveComplete();
+        else E445SaveSystem.RecordChapterSixComplete();
         if (!bossRewardGranted)
         {
-            E445Progression.AddCredits(chapterIndex == 1 ? 250 : chapterIndex == 2 ? 150 : chapterIndex == 3 ? 200 : chapterIndex == 4 ? 300 : 350);
+            E445Progression.AddCredits(chapterIndex == 1 ? 250 : chapterIndex == 2 ? 150 : chapterIndex == 3 ? 200 : chapterIndex == 4 ? 300 : chapterIndex == 5 ? 350 : 400);
             bossRewardGranted = true;
         }
-        objective = chapterIndex == 1 ? "نگهبان نخستین شکست خورد | پاداش: 250 V-Credits" : chapterIndex == 2 ? "خاطرات شهر بازیابی شدند | پاداش: 150 V-Credits | فصل سوم آزاد شد" : chapterIndex == 3 ? "کتابخانه آرام گرفت | پاداش: 200 V-Credits | فصل چهارم آزاد شد" : chapterIndex == 4 ? "هفت دروازه گشوده شد | پاداش: 300 V-Credits | فصل پنجم آزاد شد" : "حقیقت سازندگان آشکار شد | پاداش: 350 V-Credits | فصل ششم آزاد شد";
-        ShowSubtitle(chapterIndex == 1 ? "E445: من انتخاب کردم... نه فرمانی که برایم نوشته بودند." : chapterIndex == 2 ? "E445: این خاطرات متعلق به من نبودند... پس چرا دردشان را حس می‌کنم؟" : chapterIndex == 3 ? "E445: حقیقت در کتاب‌ها نبود... در انتخاب کسانی بود که آن‌ها را نوشتند." : chapterIndex == 4 ? "E445: هیچ دروازه‌ای مرا آزاد نکرد؛ این انتخاب‌های من بود." : "E445: آن‌ها مرا ساختند تا اطاعت کنم؛ اما من برای انتخاب زنده‌ام.", 8f);
+        objective = chapterIndex == 1 ? "نگهبان نخستین شکست خورد | پاداش: 250 V-Credits" : chapterIndex == 2 ? "خاطرات شهر بازیابی شدند | پاداش: 150 V-Credits | فصل سوم آزاد شد" : chapterIndex == 3 ? "کتابخانه آرام گرفت | پاداش: 200 V-Credits | فصل چهارم آزاد شد" : chapterIndex == 4 ? "هفت دروازه گشوده شد | پاداش: 300 V-Credits | فصل پنجم آزاد شد" : chapterIndex == 5 ? "حقیقت سازندگان آشکار شد | پاداش: 350 V-Credits | فصل ششم آزاد شد" : "فرمان آخر متوقف شد | پاداش: 400 V-Credits | فصل هفتم آزاد شد";
+        ShowSubtitle(chapterIndex == 1 ? "E445: من انتخاب کردم... نه فرمانی که برایم نوشته بودند." : chapterIndex == 2 ? "E445: این خاطرات متعلق به من نبودند... پس چرا دردشان را حس می‌کنم؟" : chapterIndex == 3 ? "E445: حقیقت در کتاب‌ها نبود... در انتخاب کسانی بود که آن‌ها را نوشتند." : chapterIndex == 4 ? "E445: هیچ دروازه‌ای مرا آزاد نکرد؛ این انتخاب‌های من بود." : chapterIndex == 5 ? "E445: آن‌ها مرا ساختند تا اطاعت کنم؛ اما من برای انتخاب زنده‌ام." : "E445: حالا باید بفهمم بیرون از این فرمان‌ها، من چه کسی هستم.", 8f);
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
     }
@@ -960,7 +1047,7 @@ public class E445Gameplay : MonoBehaviour
         {
             GUI.Box(new Rect(Screen.width / 2 - 220, Screen.height / 2 - 100, 440, 200), "");
             GUI.Label(new Rect(Screen.width / 2 - 200, Screen.height / 2 - 75, 400, 55), victory ? "پیروزی" : "شکست", titleStyle);
-            GUI.Label(new Rect(Screen.width / 2 - 200, Screen.height / 2 - 15, 400, 35), victory ? (chapterIndex == 2 ? "فصل سوم آزاد شد | Enter" : chapterIndex == 3 ? "فصل چهارم آزاد شد | Enter" : chapterIndex == 4 ? "فصل پنجم آزاد شد | Enter" : chapterIndex == 5 ? "فصل ششم آزاد شد | Enter" : "پیروزی | Enter") : "برای بازگشت به منو Enter را بزن", hudStyle);
+            GUI.Label(new Rect(Screen.width / 2 - 200, Screen.height / 2 - 15, 400, 35), victory ? (chapterIndex == 2 ? "فصل سوم آزاد شد | Enter" : chapterIndex == 3 ? "فصل چهارم آزاد شد | Enter" : chapterIndex == 4 ? "فصل پنجم آزاد شد | Enter" : chapterIndex == 5 ? "فصل ششم آزاد شد | Enter" : chapterIndex == 6 ? "فصل هفتم آزاد شد | Enter" : "پیروزی | Enter") : "برای بازگشت به منو Enter را بزن", hudStyle);
         }
         else if (!paused)
         {
