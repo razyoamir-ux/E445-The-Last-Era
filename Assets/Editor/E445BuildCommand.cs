@@ -5,7 +5,6 @@ using UnityEditor;
 using UnityEditor.Build.Reporting;
 using UnityEditor.SceneManagement;
 using UnityEngine;
-using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 
 /// <summary>
@@ -40,8 +39,11 @@ public static class E445BuildCommand
         PlayerSettings.runInBackground = true;
         PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
         PlayerSettings.resizableWindow = false;
-        PlayerSettings.SetGraphicsAPIs(BuildTarget.StandaloneWindows64,
-            new[] { GraphicsDeviceType.Direct3D11 });
+        // Prefer D3D11 on capable cards, but keep Unity 2020.3's D3D9 fallback
+        // for older Windows 7 / low-end GPUs.
+#pragma warning disable 0618
+        PlayerSettings.useDirect3D11 = true;
+#pragma warning restore 0618
 
         string output = Environment.GetEnvironmentVariable("E445_BUILD_PATH");
         if (string.IsNullOrEmpty(output)) output = "Build/Windows/E445.exe";
