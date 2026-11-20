@@ -169,7 +169,6 @@ public class E445Gameplay : MonoBehaviour
             enemiesRemaining = 0;
         }
         else if (chapterIndex >= 2 && chapterIndex <= 6 || chapterIndex == 8) SpawnCampaignBoss();
-        CreateWeaponViewModel();
         if (!survivalMode)
         {
             SetupCheckpoint();
@@ -179,6 +178,7 @@ public class E445Gameplay : MonoBehaviour
         {
             StartSurvivalWave();
         }
+        CreateWeaponViewModel();
         if (survivalMode) ShowSubtitle("میدان بقا: ده موج دشمن؛ هر موج سخت‌تر از قبلی. تا آخر دوام بیاور!", 5f);
         else ShowSubtitle(chapterIndex == 2 ? "E445: شهر بی‌نام... انگار خاطرات اینجا زنده‌اند." : chapterIndex == 3 ? "E445: کتابخانه فراموش‌شدگان... هر کتاب، خاطره یک زندگی است." : chapterIndex == 4 ? "E445: هفت دروازه... هر کدام یک انتخاب، هر انتخاب بهایی دارد." : chapterIndex == 5 ? "E445: سازندگانم حقیقت را پنهان کردند؛ اینجا رد خون آن‌هاست." : chapterIndex == 6 ? "E445: فرمان آخر فعال شده؛ باید پیش از پاک‌سازی، آن را متوقف کنم." : "E445: اینجا کجاست؟ چرا صدایم... در ذهنم است؟", 5f);
         Cursor.lockState = CursorLockMode.Locked;
@@ -1241,18 +1241,35 @@ public class E445Gameplay : MonoBehaviour
     {
         if (playerRoot == null) return;
         Vector3 startPosition = playerRoot.position;
-        Vector3 savedPosition;
-        if (resumeCheckpoint && E445SaveSystem.TryLoadCheckpoint(chapterIndex, out savedPosition))
+        E445SaveSystem.PlayerSnapshot snapshot;
+        if (resumeCheckpoint && E445SaveSystem.TryLoadPlayerSnapshot(chapterIndex, out snapshot))
         {
-            playerRoot.position = savedPosition;
-            checkpointPosition = savedPosition;
-            checkpointReached = savedPosition.z > startPosition.z + 0.5f;
+            playerRoot.position = snapshot.Position;
+            checkpointPosition = snapshot.Position;
+            playerHealth = snapshot.Health;
+            bloodFuel = snapshot.BloodFuel;
+            weaponIndex = snapshot.WeaponIndex;
+            pulseAmmo = snapshot.PulseAmmo;
+            pulseReserve = snapshot.PulseReserve;
+            shotgunAmmo = snapshot.ShotgunAmmo;
+            shotgunReserve = snapshot.ShotgunReserve;
+            checkpointReached = snapshot.Position.z > startPosition.z + 0.5f;
         }
         else
         {
-            checkpointPosition = startPosition;
-            checkpointReached = false;
-            E445SaveSystem.SaveCheckpoint(chapterIndex, checkpointPosition);
+            Vector3 savedPosition;
+            if (resumeCheckpoint && E445SaveSystem.TryLoadCheckpoint(chapterIndex, out savedPosition))
+            {
+                playerRoot.position = savedPosition;
+                checkpointPosition = savedPosition;
+                checkpointReached = savedPosition.z > startPosition.z + 0.5f;
+            }
+            else
+            {
+                checkpointPosition = startPosition;
+                checkpointReached = false;
+            }
+            SaveSessionSnapshot();
         }
 
         nextCheckpointZ = checkpointPosition.z + 16f;
@@ -1267,12 +1284,30 @@ public class E445Gameplay : MonoBehaviour
         checkpointMarker = marker.transform;
     }
 
+    private void SaveSessionSnapshot()
+    {
+        if (survivalMode || gameOver || victory || playerRoot == null) return;
+        E445SaveSystem.SavePlayerSnapshot(chapterIndex, playerRoot.position, playerHealth, bloodFuel,
+            weaponIndex, pulseAmmo, pulseReserve, shotgunAmmo, shotgunReserve);
+        checkpointPosition = playerRoot.position;
+    }
+
+    private void OnApplicationQuit()
+    {
+        SaveSessionSnapshot();
+    }
+
+    private void OnApplicationPause(bool pauseStatus)
+    {
+        if (pauseStatus) SaveSessionSnapshot();
+    }
+
     private void UpdateCheckpoint()
     {
         if (checkpointReached || playerRoot == null || playerRoot.position.z < nextCheckpointZ) return;
         checkpointReached = true;
         checkpointPosition = new Vector3(playerRoot.position.x, 0.1f, nextCheckpointZ);
-        E445SaveSystem.SaveCheckpoint(chapterIndex, checkpointPosition);
+        SaveSessionSnapshot();
         if (checkpointMarker != null) Destroy(checkpointMarker.gameObject);
         checkpointMarker = null;
         ShowSubtitle("ایستگاه ذخیره فعال شد؛ در صورت شکست می‌توانی از این نقطه ادامه بدهی.", 3.2f);
@@ -2040,6 +2075,7 @@ public class E445Gameplay : MonoBehaviour
     private void TogglePause()
     {
         paused = !paused;
+        if (paused) SaveSessionSnapshot();
         Cursor.lockState = paused ? CursorLockMode.None : CursorLockMode.Locked;
         Cursor.visible = paused;
         Time.timeScale = paused ? 0f : 1f;
