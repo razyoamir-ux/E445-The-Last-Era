@@ -1823,7 +1823,7 @@ public class E445Gameplay : MonoBehaviour
         enemiesRemaining = Mathf.Max(0, enemiesRemaining - 1);
         E445Progression.AddCredits(35);
         E445SaveSystem.RecordSentinelDefeated();
-        if (bossKill) E445SaveSystem.RecordBossDefeated();
+        if (bossKill && !survivalMode) E445SaveSystem.RecordBossDefeated();
         if (echoTrial && E445SaveSystem.RecordEchoTrialComplete(chapterIndex))
         {
             E445Progression.AddCredits(350);
