@@ -1,0 +1,319 @@
+using UnityEngine;
+
+/// <summary>
+/// First playable E445 prototype: first-person movement, dash, melee combat,
+/// one multi-phase boss, Persian subtitle-only dialogue and lightweight HUD.
+/// Uses primitive geometry so the prototype needs no external assets.
+/// </summary>
+public class E445Gameplay : MonoBehaviour
+{
+    public static E445Gameplay Instance { get; private set; }
+
+    private CharacterController controller;
+    private Transform playerRoot;
+    private Camera playerCamera;
+    private Transform boss;
+    private float playerHealth = 100f;
+    private float bossHealth = 260f;
+    private float verticalVelocity;
+    private float yaw, pitch;
+    private float attackCooldown, dashCooldown, bossAttackCooldown;
+    private float subtitleUntil;
+    private string subtitle = "";
+    private string objective = "هدف: نگهبان نخستین را شکست بده";
+    private bool gameOver;
+    private bool victory;
+    private bool paused;
+    private GUIStyle hudStyle, subtitleStyle, titleStyle;
+    private float elapsed;
+    private int bossPhase = 1;
+
+    public static void Begin()
+    {
+        if (Instance != null) { Instance.enabled = true; return; }
+        GameObject root = new GameObject("E445 Gameplay");
+        Instance = root.AddComponent<E445Gameplay>();
+    }
+
+    private void Start()
+    {
+        BuildWorld();
+        ShowSubtitle("E445: اینجا کجاست؟ چرا صدایم... در ذهنم است؟", 5f);
+        Cursor.lockState = CursorLockMode.Locked;
+        Cursor.visible = false;
+    }
+
+    private void BuildWorld()
+    {
+        RenderSettings.ambientLight = new Color(0.22f, 0.25f, 0.32f);
+        RenderSettings.fog = true;
+        RenderSettings.fogColor = new Color(0.035f, 0.045f, 0.07f);
+        RenderSettings.fogDensity = 0.012f;
+
+        GameObject floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        floor.name = "Ruined Arena Floor";
+        floor.transform.position = new Vector3(0, -0.55f, 0);
+        floor.transform.localScale = new Vector3(34, 1, 34);
+        SetColor(floor, new Color(0.12f, 0.15f, 0.2f));
+
+        for (int i = 0; i < 12; i++)
+        {
+            float a = i * Mathf.PI * 2f / 12f;
+            GameObject pillar = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            pillar.name = "Ancient Pillar";
+            pillar.transform.position = new Vector3(Mathf.Sin(a) * 13f, 2.2f, Mathf.Cos(a) * 13f);
+            pillar.transform.localScale = new Vector3(1.3f, 5.5f, 1.3f);
+            pillar.transform.rotation = Quaternion.Euler(0, i * 17f, 0);
+            SetColor(pillar, new Color(0.16f, 0.19f, 0.25f));
+        }
+
+        GameObject lightObject = new GameObject("Arena Moonlight");
+        Light light = lightObject.AddComponent<Light>();
+        light.type = LightType.Directional;
+        light.intensity = 0.75f;
+        light.color = new Color(0.55f, 0.7f, 1f);
+        lightObject.transform.rotation = Quaternion.Euler(48f, -32f, 0);
+
+        GameObject player = new GameObject("E445 Player");
+        playerRoot = player.transform;
+        player.transform.position = new Vector3(0, 0.1f, -8f);
+        controller = player.AddComponent<CharacterController>();
+        controller.height = 1.8f;
+        controller.radius = 0.36f;
+        controller.center = new Vector3(0, 0.9f, 0);
+        playerCamera = new GameObject("Player Camera").AddComponent<Camera>();
+        playerCamera.transform.SetParent(player.transform);
+        playerCamera.transform.localPosition = new Vector3(0, 1.58f, 0);
+        playerCamera.fieldOfView = 78f;
+        playerCamera.nearClipPlane = 0.08f;
+        playerCamera.tag = "MainCamera";
+
+        GameObject enemy = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+        enemy.name = "FIRST GUARDIAN - BOSS";
+        enemy.transform.position = new Vector3(0, 1.45f, 7f);
+        enemy.transform.localScale = new Vector3(1.65f, 1.45f, 1.65f);
+        SetColor(enemy, new Color(0.38f, 0.08f, 0.11f));
+        boss = enemy.transform;
+
+        GameObject core = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        core.name = "Guardian Core";
+        core.transform.SetParent(boss);
+        core.transform.localPosition = new Vector3(0, 0.35f, -0.52f);
+        core.transform.localScale = new Vector3(0.38f, 0.38f, 0.2f);
+        SetColor(core, new Color(0.1f, 0.75f, 1f));
+        Destroy(core.GetComponent<Collider>());
+    }
+
+    private void SetColor(GameObject obj, Color color)
+    {
+        Renderer r = obj.GetComponent<Renderer>();
+        if (r == null) return;
+        r.material = new Material(Shader.Find("Standard"));
+        r.material.color = color;
+    }
+
+    private void Update()
+    {
+        if (gameOver || victory) { if (Input.GetKeyDown(KeyCode.Return)) ReturnToMenu(); return; }
+        if (Input.GetKeyDown(KeyCode.Escape)) TogglePause();
+        if (paused) return;
+
+        elapsed += Time.deltaTime;
+        attackCooldown -= Time.deltaTime;
+        dashCooldown -= Time.deltaTime;
+        bossAttackCooldown -= Time.deltaTime;
+
+        Look();
+        Move();
+        Combat();
+        UpdateBoss();
+    }
+
+    private void Look()
+    {
+        if (Cursor.lockState != CursorLockMode.Locked) return;
+        float sensitivity = PlayerPrefs.GetFloat("E445_Sensitivity", 2.2f);
+        yaw += Input.GetAxis("Mouse X") * sensitivity * 2.2f;
+        pitch -= Input.GetAxis("Mouse Y") * sensitivity * 2.2f;
+        pitch = Mathf.Clamp(pitch, -82f, 82f);
+        playerRoot.rotation = Quaternion.Euler(0, yaw, 0);
+        playerCamera.transform.localRotation = Quaternion.Euler(pitch, 0, 0);
+    }
+
+    private void Move()
+    {
+        float x = Input.GetAxis("Horizontal");
+        float z = Input.GetAxis("Vertical");
+        Vector3 move = playerRoot.right * x + playerRoot.forward * z;
+        if (move.sqrMagnitude > 1f) move.Normalize();
+        float speed = Input.GetKey(KeyCode.LeftShift) ? 8.2f : 5.2f;
+
+        if (controller.isGrounded && verticalVelocity < 0) verticalVelocity = -2f;
+        if (controller.isGrounded && Input.GetKeyDown(KeyCode.Space)) verticalVelocity = 6.2f;
+        verticalVelocity += Physics.gravity.y * Time.deltaTime;
+
+        if (Input.GetKeyDown(KeyCode.Q) && dashCooldown <= 0f)
+        {
+            Vector3 dash = move.sqrMagnitude > 0.1f ? move : playerRoot.forward;
+            controller.Move(dash.normalized * 4.5f);
+            dashCooldown = 1.4f;
+        }
+        controller.Move((move * speed + Vector3.up * verticalVelocity) * Time.deltaTime);
+    }
+
+    private void Combat()
+    {
+        if (Input.GetMouseButtonDown(0) && attackCooldown <= 0f)
+        {
+            attackCooldown = 0.48f;
+            RaycastHit hit;
+            if (Physics.Raycast(playerCamera.transform.position, playerCamera.transform.forward, out hit, 3.2f))
+            {
+                if (boss != null && (hit.transform == boss || hit.transform.IsChildOf(boss)))
+                {
+                    bossHealth -= bossPhase == 1 ? 34f : 25f;
+                    ShowSubtitle("E445: این زره... ترک برداشت!", 2.2f);
+                    if (bossHealth <= 0) Win();
+                }
+            }
+        }
+        if (Input.GetMouseButtonDown(1) && attackCooldown <= 0f)
+        {
+            attackCooldown = 0.7f;
+            RaycastHit hit;
+            if (Physics.Raycast(playerCamera.transform.position, playerCamera.transform.forward, out hit, 5f))
+            {
+                if (boss != null && (hit.transform == boss || hit.transform.IsChildOf(boss)))
+                {
+                    bossAttackCooldown = Mathf.Max(bossAttackCooldown, 0.7f);
+                    ShowSubtitle("دفع ضربه! فرصت ضدحمله فراهم شد.", 1.8f);
+                }
+            }
+        }
+    }
+
+    private void UpdateBoss()
+    {
+        if (boss == null) return;
+        float distance = Vector3.Distance(boss.position, playerRoot.position);
+        Vector3 flat = playerRoot.position - boss.position;
+        flat.y = 0;
+        if (flat.sqrMagnitude > 0.01f)
+            boss.rotation = Quaternion.Slerp(boss.rotation, Quaternion.LookRotation(flat), Time.deltaTime * 2.4f);
+
+        if (distance > 2.5f)
+        {
+            Vector3 direction = flat.normalized;
+            boss.position += direction * (bossPhase == 2 ? 2.15f : 1.45f) * Time.deltaTime;
+        }
+        else if (bossAttackCooldown <= 0f)
+        {
+            bossAttackCooldown = bossPhase == 2 ? 1.15f : 1.65f;
+            playerHealth -= bossPhase == 2 ? 18f : 12f;
+            ShowSubtitle(bossPhase == 2 ? "نگهبان نخستین: «پایان... نزدیک است!»" : "نگهبان نخستین: «زانو بزن، ماشین!»", 2f);
+            if (playerHealth <= 0) Lose();
+        }
+
+        if (bossHealth <= 130f && bossPhase == 1)
+        {
+            bossPhase = 2;
+            boss.localScale *= 1.13f;
+            ShowSubtitle("نگهبان نخستین: «پس... هنوز چیزی درونت بیدار است!»", 3.5f);
+            objective = "هدف: از فاز دوم نگهبان جان سالم به در ببر";
+        }
+    }
+
+    private void ShowSubtitle(string line, float duration)
+    {
+        subtitle = line;
+        subtitleUntil = Time.time + duration;
+    }
+
+    private void Win()
+    {
+        victory = true;
+        objective = "نگهبان نخستین شکست خورد";
+        ShowSubtitle("E445: من انتخاب کردم... نه فرمانی که برایم نوشته بودند.", 8f);
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+    }
+
+    private void Lose()
+    {
+        gameOver = true;
+        ShowSubtitle("نگهبان نخستین: «این پایان راه توست.»", 5f);
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+    }
+
+    private void TogglePause()
+    {
+        paused = !paused;
+        Cursor.lockState = paused ? CursorLockMode.None : CursorLockMode.Locked;
+        Cursor.visible = paused;
+        Time.timeScale = paused ? 0f : 1f;
+    }
+
+    private void ReturnToMenu()
+    {
+        Time.timeScale = 1f;
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+        if (Instance != null) Destroy(Instance.gameObject);
+        Instance = null;
+        E445Menu menu = FindObjectOfType<E445Menu>();
+        if (menu != null) menu.enabled = true;
+    }
+
+    private void OnGUI()
+    {
+        if (hudStyle == null)
+        {
+            hudStyle = new GUIStyle(GUI.skin.label) { fontSize = 18, fontStyle = FontStyle.Bold, normal = { textColor = Color.white } };
+            subtitleStyle = new GUIStyle(GUI.skin.box) { fontSize = 19, alignment = TextAnchor.MiddleCenter, wordWrap = true, normal = { textColor = Color.white, background = MakeTexture(new Color(0.015f, 0.025f, 0.05f, 0.88f)) } };
+            titleStyle = new GUIStyle(GUI.skin.label) { fontSize = 34, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, normal = { textColor = new Color(0.35f, 0.82f, 1f) } };
+        }
+        GUI.Label(new Rect(22, 18, 280, 30), "E445  |  " + Mathf.CeilToInt(playerHealth) + " HP", hudStyle);
+        GUI.Label(new Rect(22, 50, 440, 28), objective, hudStyle);
+        GUI.Label(new Rect(Screen.width - 300, 18, 270, 28), "نگهبان نخستین", hudStyle);
+        GUI.Box(new Rect(Screen.width - 300, 52, 260, 18), "");
+        GUI.color = new Color(0.75f, 0.08f, 0.12f);
+        GUI.DrawTexture(new Rect(Screen.width - 296, 56, 252 * Mathf.Clamp01(bossHealth / 260f), 10), Texture2D.whiteTexture);
+        GUI.color = Color.white;
+
+        if (Time.time < subtitleUntil && !string.IsNullOrEmpty(subtitle))
+            GUI.Box(new Rect(Screen.width * 0.12f, Screen.height - 132, Screen.width * 0.76f, 88), subtitle, subtitleStyle);
+
+        if (paused)
+        {
+            GUI.Box(new Rect(Screen.width / 2 - 170, Screen.height / 2 - 90, 340, 180), "");
+            GUI.Label(new Rect(Screen.width / 2 - 150, Screen.height / 2 - 70, 300, 45), "بازی متوقف شد", titleStyle);
+            if (GUI.Button(new Rect(Screen.width / 2 - 110, Screen.height / 2, 220, 42), "ادامه"))
+                TogglePause();
+        }
+        if (victory || gameOver)
+        {
+            GUI.Box(new Rect(Screen.width / 2 - 220, Screen.height / 2 - 100, 440, 200), "");
+            GUI.Label(new Rect(Screen.width / 2 - 200, Screen.height / 2 - 75, 400, 55), victory ? "پیروزی" : "شکست", titleStyle);
+            GUI.Label(new Rect(Screen.width / 2 - 200, Screen.height / 2 - 15, 400, 35), "برای بازگشت به منو Enter را بزن", hudStyle);
+        }
+        else if (!paused)
+        {
+            GUI.Label(new Rect(Screen.width - 350, Screen.height - 34, 330, 24), "WASD حرکت | Space پرش | Q جاخالی | کلیک چپ ضربه | Esc مکث", hudStyle);
+        }
+    }
+
+    private Texture2D MakeTexture(Color color)
+    {
+        Texture2D t = new Texture2D(1, 1);
+        t.SetPixel(0, 0, color);
+        t.Apply();
+        return t;
+    }
+
+    private void OnDestroy()
+    {
+        if (Instance == this) Instance = null;
+        Time.timeScale = 1f;
+    }
+}
