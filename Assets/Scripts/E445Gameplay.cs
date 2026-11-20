@@ -72,7 +72,9 @@ public class E445Gameplay : MonoBehaviour
         Instance = this;
     }
 
-    public bool IsCombatFrozen { get { return paused || victory || gameOver; } }\n\n    public static void Begin(int chapter = 1)
+    public bool IsCombatFrozen { get { return paused || victory || gameOver; } }
+
+    public static void Begin(int chapter = 1)
     {
         // Starting another chapter always creates a fresh world and fresh state.
         if (Instance != null)
@@ -1295,6 +1297,18 @@ public class E445Gameplay : MonoBehaviour
         Time.timeScale = paused ? 0f : 1f;
     }
 
+    private void RestartChapter()
+    {
+        int chapter = chapterIndex;
+        Time.timeScale = 1f;
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+        E445Gameplay activeGame = Instance != null ? Instance : this;
+        Instance = null;
+        Destroy(activeGame.gameObject);
+        Begin(chapter);
+    }
+
     private void ReturnToMenu()
     {
         Time.timeScale = 1f;
@@ -1339,8 +1353,12 @@ public class E445Gameplay : MonoBehaviour
         {
             GUI.Box(new Rect(Screen.width / 2 - 170, Screen.height / 2 - 90, 340, 180), "");
             GUI.Label(new Rect(Screen.width / 2 - 150, Screen.height / 2 - 70, 300, 45), "بازی متوقف شد", titleStyle);
-            if (GUI.Button(new Rect(Screen.width / 2 - 110, Screen.height / 2, 220, 42), "ادامه"))
+            if (GUI.Button(new Rect(Screen.width / 2 - 110, Screen.height / 2 - 8, 220, 38), "ادامه"))
                 TogglePause();
+            if (GUI.Button(new Rect(Screen.width / 2 - 110, Screen.height / 2 + 38, 220, 38), "شروع دوباره فصل"))
+                RestartChapter();
+            if (GUI.Button(new Rect(Screen.width / 2 - 110, Screen.height / 2 + 84, 220, 38), "بازگشت به منو"))
+                ReturnToMenu();
         }
         if (victory || gameOver)
         {
