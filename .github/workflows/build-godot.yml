@@ -35,7 +35,8 @@ jobs:
       - name: Export Windows x64
         run: |
           mkdir -p GodotPort/Release
-          godot --path GodotPort --export "Windows Desktop" GodotPort/Release/E445.exe
+          test -f "$HOME/.local/share/godot/templates/3.6.3.stable/windows_64_release.exe"
+          godot --path GodotPort --export "Windows Desktop" "$GITHUB_WORKSPACE/GodotPort/Release/E445.exe"
 
       - name: Upload game
         uses: actions/upload-artifact@v4
