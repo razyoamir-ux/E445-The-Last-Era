@@ -73,7 +73,7 @@ public class E445Menu : MonoBehaviour
         else
         {
             GUI.Box(new Rect(x, y, w, 190), "درباره E445");
-            GUI.Label(new Rect(x + 24, y + 42, w - 48, 95), "E445: THE LAST ERA\nیک ماجراجویی علمی‌تخیلی اول‌شخص و آفلاین.\nداستان و دیالوگ شخصیت‌ها و باس‌ها توسط سازنده بازی نوشته و ضبط می‌شود.", small);
+            GUI.Label(new Rect(x + 24, y + 42, w - 48, 95), "E445: THE LAST ERA\nیک ماجراجویی علمی‌تخیلی اول‌شخص و آفلاین.\nداستان با زیرنویس فارسی روایت می‌شود؛ شخصیت‌ها و باس‌ها دیالوگ صوتی ندارند.", small);
             if (MenuButton(x, y + 130, w, "بازگشت")) page = Page.Main;
         }
         GUI.Label(new Rect(0, Screen.height - 30, Screen.width, 22), "نسخه توسعه | رایگان | آفلاین", small);
