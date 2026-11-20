@@ -219,7 +219,7 @@ public class E445Gameplay : MonoBehaviour
         memoryFragments = new Transform[fragmentPositions.Length];
         for (int i = 0; i < fragmentPositions.Length; i++)
         {
-            GameObject shard = GameObject.CreatePrimitive(PrimitiveType.Octahedron);
+            GameObject shard = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             shard.name = "Lost Memory Fragment " + (i + 1);
             shard.transform.position = fragmentPositions[i];
             shard.transform.localScale = Vector3.one * 0.9f;
