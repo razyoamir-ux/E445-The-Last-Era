@@ -164,7 +164,7 @@ public class E445Gameplay : MonoBehaviour
         GameObject floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
         floor.name = "Nameless City Road";
         floor.transform.position = new Vector3(0f, -0.55f, 4f);
-        floor.transform.localScale = new Vector3(24f, 1f, 64f);
+        floor.transform.localScale = new Vector3(24f, 1f, 82f);
         SetColor(floor, new Color(0.12f, 0.13f, 0.15f));
 
         for (int i = 0; i < 7; i++)
@@ -556,8 +556,12 @@ public class E445Gameplay : MonoBehaviour
         victory = true;
         if (chapterIndex == 1) E445SaveSystem.RecordBossDefeated();
         else E445SaveSystem.RecordChapterTwoComplete();
-        if (!bossRewardGranted) { E445Progression.AddCredits(250); bossRewardGranted = true; }
-        objective = chapterIndex == 1 ? "نگهبان نخستین شکست خورد | پاداش: 250 V-Credits" : "خاطرات شهر بازیابی شدند | فصل سوم آزاد شد";
+        if (!bossRewardGranted)
+        {
+            E445Progression.AddCredits(chapterIndex == 1 ? 250 : 150);
+            bossRewardGranted = true;
+        }
+        objective = chapterIndex == 1 ? "نگهبان نخستین شکست خورد | پاداش: 250 V-Credits" : "خاطرات شهر بازیابی شدند | پاداش: 150 V-Credits | فصل سوم آزاد شد";
         ShowSubtitle(chapterIndex == 1 ? "E445: من انتخاب کردم... نه فرمانی که برایم نوشته بودند." : "E445: این خاطرات متعلق به من نبودند... پس چرا دردشان را حس می‌کنم؟", 8f);
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
