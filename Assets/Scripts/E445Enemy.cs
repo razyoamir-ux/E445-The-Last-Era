@@ -19,6 +19,7 @@ public class E445Enemy : MonoBehaviour
     private bool elite;
     private bool enraged;
     private bool rangedWindup;
+    private bool echoTrial;
     private Renderer bodyRenderer;
     private Color baseColor;
     private bool initialized;
@@ -26,7 +27,7 @@ public class E445Enemy : MonoBehaviour
     public float CurrentHealth { get { return Mathf.Max(0f, health); } }
     public float MaximumHealth { get { return Mathf.Max(1f, maximumHealth); } }
 
-    public void Initialize(E445Gameplay owner, float hp, float hitDamage, float range, float interval, bool isElite = false)
+    public void Initialize(E445Gameplay owner, float hp, float hitDamage, float range, float interval, bool isElite = false, bool isEchoTrial = false)
     {
         game = owner;
         health = Mathf.Max(1f, hp * E445Settings.EnemyHealthMultiplier);
@@ -35,6 +36,7 @@ public class E445Enemy : MonoBehaviour
         attackRange = range;
         attackInterval = interval;
         elite = isElite;
+        echoTrial = isEchoTrial;
         attackTimer = Random.Range(0.45f, 1.15f);
         bodyRenderer = GetComponent<Renderer>();
         if (bodyRenderer != null) baseColor = bodyRenderer.material.color;
@@ -136,7 +138,7 @@ public class E445Enemy : MonoBehaviour
         if (health <= 0f)
         {
             dead = true;
-            if (game != null) game.OnSentinelKilled(transform.position, elite);
+            if (game != null) game.OnSentinelKilled(transform.position, elite, echoTrial);
             Destroy(gameObject);
         }
     }
