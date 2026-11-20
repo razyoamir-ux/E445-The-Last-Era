@@ -1083,7 +1083,20 @@ public class E445Gameplay : MonoBehaviour
         echoTrialBoss = hunter.transform;
         hunter.AddComponent<E445Enemy>().Initialize(this, 285f, 17f, 2.8f, 1.85f, true, true);
         enemiesRemaining++;
-        ShowSubtitle("مأموریت مخفی فعال شد: شکارچی پژواک را شکست بده! پاداش ویژه: 350 V-Credits.", 5f);
+
+        // Two echo wisps guard the optional hunter and create a short three-enemy encounter.
+        for (int i = 0; i < 2; i++)
+        {
+            GameObject wisp = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            wisp.name = i == 0 ? "Echo Wisp | Left Guard" : "Echo Wisp | Right Guard";
+            wisp.transform.position = spawn + new Vector3(i == 0 ? -3.2f : 3.2f, 0f, -2.5f);
+            wisp.transform.localScale = new Vector3(0.72f, 1.05f, 0.72f);
+            SetColor(wisp, Color.Lerp(trialColor, Color.white, 0.22f));
+            wisp.AddComponent<E445Enemy>().Initialize(this, 105f, 12f, 2.1f, 1.75f);
+            enemiesRemaining++;
+        }
+        objective = "مأموریت مخفی: دو نگهبان پژواک و شکارچی خاطرات را شکست بده";
+        ShowSubtitle("مأموریت مخفی فعال شد: دو نگهبان پژواک از شکارچی محافظت می‌کنند. پاداش ویژه: 350 V-Credits.", 5f);
         if (E445Audio.Instance != null) E445Audio.Instance.PlayBossArrival();
     }
 
@@ -1721,11 +1734,17 @@ public class E445Gameplay : MonoBehaviour
         }
         Destroy(blood.GetComponent<Collider>());
         blood.AddComponent<E445BloodCell>().Initialize(this, 35f);
-        if (chapterIndex >= 2)
+        if (chapterIndex == 2 || chapterIndex == 3)
         {
             if (enemiesRemaining > 0) objective = "هدف: نگهبانان باقی‌مانده را شکست بده (" + enemiesRemaining + ")";
             else if (memoryFragments != null && fragmentsCollected < memoryFragments.Length) objective = chapterIndex == 2 ? "مسیر شهر امن‌تر شد؛ خاطرات گمشده را پیدا کن" : "نگهبانان کتابخانه شکست خوردند؛ صفحات زنده را پیدا کن";
             else objective = chapterIndex == 2 ? "به دروازه حافظه در انتهای خیابان برو" : "به محراب مرکزی کتابخانه برو";
+        }
+        else if (chapterIndex >= 4)
+        {
+            if (enemiesRemaining > 0 && !E445SaveSystem.IsEchoTrialComplete(chapterIndex) && echoTrialSpawned)
+                objective = "مأموریت مخفی: نگهبانان پژواک باقی‌مانده را شکست بده (" + enemiesRemaining + ")";
+            else if (enemiesRemaining > 0) objective = "هدف: نگهبانان باقی‌مانده را شکست بده (" + enemiesRemaining + ")";
         }
         else objective = enemiesRemaining > 0 ? "هدف: نگهبانان باقی‌مانده را شکست بده (" + enemiesRemaining + ")" : "نگهبانان نابود شدند؛ به سراغ نگهبان نخستین برو";
         ShowSubtitle("نگهبان نابود شد: +35 V-Credits | جوهره خون باقی ماند!", 2.2f);
