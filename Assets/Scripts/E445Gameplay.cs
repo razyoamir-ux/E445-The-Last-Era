@@ -32,6 +32,8 @@ public class E445Gameplay : MonoBehaviour
     private Transform[] memoryFragments;
     private int fragmentsCollected;
     private Transform extractionBeacon;
+    private Transform[] sevenGateNodes;
+    private int gatesActivated;
     private int enemiesRemaining;
     private int weaponIndex = 0;
     private string[] weaponNames = { "شمشیر انرژی", "تفنگ پالس", "شاتگان" };
@@ -53,7 +55,7 @@ public class E445Gameplay : MonoBehaviour
         if (Instance != null) { Instance.enabled = true; return; }
         GameObject root = new GameObject("E445 Gameplay");
         E445Gameplay game = root.AddComponent<E445Gameplay>();
-        game.chapterIndex = Mathf.Clamp(chapter, 1, 3);
+        game.chapterIndex = Mathf.Clamp(chapter, 1, 4);
     }
 
     private void Start()
@@ -61,6 +63,7 @@ public class E445Gameplay : MonoBehaviour
         E445Settings.ApplyQuality();
         if (chapterIndex == 2) BuildChapterTwoWorld();
         else if (chapterIndex == 3) BuildChapterThreeWorld();
+        else if (chapterIndex == 4) BuildChapterFourWorld();
         else BuildWorld();
         ShowSubtitle(chapterIndex == 2 ? "E445: شهر بی‌نام... انگار خاطرات اینجا زنده‌اند." : chapterIndex == 3 ? "E445: کتابخانه فراموش‌شدگان... هر کتاب، خاطره یک زندگی است." : "E445: اینجا کجاست؟ چرا صدایم... در ذهنم است؟", 5f);
         Cursor.lockState = CursorLockMode.Locked;
@@ -335,6 +338,93 @@ public class E445Gameplay : MonoBehaviour
         objective = "هدف: چهار صفحه زنده را از میان قفسه‌ها پیدا کن (0/4)";
     }
 
+    private void BuildChapterFourWorld()
+    {
+        RenderSettings.ambientLight = new Color(0.2f, 0.16f, 0.22f);
+        RenderSettings.fog = false;
+        GameObject floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        floor.name = "Seven Gates Causeway";
+        floor.transform.position = new Vector3(0f, -0.55f, 8f);
+        floor.transform.localScale = new Vector3(22f, 1f, 76f);
+        SetColor(floor, new Color(0.11f, 0.1f, 0.13f));
+
+        GameObject lightObject = new GameObject("Seven Gates Dusk Light");
+        Light gateLight = lightObject.AddComponent<Light>();
+        gateLight.type = LightType.Directional;
+        gateLight.intensity = 0.5f;
+        gateLight.shadows = LightShadows.None;
+        gateLight.color = new Color(0.85f, 0.58f, 0.42f);
+        lightObject.transform.rotation = Quaternion.Euler(48f, -30f, 0f);
+
+        GameObject player = new GameObject("E445 Player");
+        playerRoot = player.transform;
+        player.transform.position = new Vector3(0f, 0.1f, -23f);
+        controller = player.AddComponent<CharacterController>();
+        controller.height = 1.8f; controller.radius = 0.36f; controller.center = new Vector3(0f, 0.9f, 0f);
+        playerCamera = new GameObject("Player Camera").AddComponent<Camera>();
+        playerCamera.transform.SetParent(player.transform);
+        playerCamera.transform.localPosition = new Vector3(0f, 1.58f, 0f);
+        playerCamera.fieldOfView = 75f; playerCamera.farClipPlane = 90f; playerCamera.nearClipPlane = 0.08f;
+        playerCamera.tag = "MainCamera";
+
+        sevenGateNodes = new Transform[7];
+        for (int i = 0; i < 7; i++)
+        {
+            float z = -14f + i * 8f;
+            GameObject arch = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            arch.name = "Gate " + (i + 1) + " Arch";
+            arch.transform.position = new Vector3(0f, 2.5f, z);
+            arch.transform.localScale = new Vector3(9f, 5f, 0.45f);
+            SetColor(arch, new Color(0.22f, 0.17f, 0.2f));
+            GameObject node = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            node.name = "Gate " + (i + 1) + " Seal";
+            node.transform.position = new Vector3(0f, 1.4f, z - 1.4f);
+            node.transform.localScale = Vector3.one * 0.85f;
+            SetColor(node, new Color(0.7f, 0.18f, 0.12f));
+            sevenGateNodes[i] = node.transform;
+        }
+
+        Vector3[] enemyPositions = { new Vector3(-4f, 1f, -5f), new Vector3(4f, 1f, 7f), new Vector3(-4f, 1f, 19f), new Vector3(4f, 1f, 31f) };
+        for (int i = 0; i < enemyPositions.Length; i++)
+        {
+            GameObject sentinel = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            sentinel.name = "Gatebound Warden " + (i + 1);
+            sentinel.transform.position = enemyPositions[i];
+            sentinel.transform.localScale = new Vector3(0.9f, 1.1f, 0.9f);
+            SetColor(sentinel, new Color(0.42f, 0.16f, 0.12f));
+            sentinel.AddComponent<E445Enemy>().Initialize(this, 82f, 11f, 2.0f, 1.8f);
+            enemiesRemaining++;
+        }
+
+        GameObject finalSeal = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        finalSeal.name = "Seventh Gate Final Seal";
+        finalSeal.transform.position = new Vector3(0f, 0.1f, 39f);
+        finalSeal.transform.localScale = new Vector3(3f, 0.18f, 3f);
+        SetColor(finalSeal, new Color(0.85f, 0.42f, 0.12f));
+        extractionBeacon = finalSeal.transform;
+        objective = "هدف: هفت مُهر را به ترتیب فعال کن (0/7)";
+    }
+
+    private void CheckSevenGatesInteraction()
+    {
+        if (sevenGateNodes == null || gatesActivated >= sevenGateNodes.Length) return;
+        Transform node = sevenGateNodes[gatesActivated];
+        if (node == null) return;
+        node.Rotate(Vector3.up, 65f * Time.deltaTime, Space.World);
+        if (Vector3.Distance(playerRoot.position, node.position) > 3f) return;
+        if (Input.GetKeyDown(KeyCode.E))
+        {
+            SetColor(node.gameObject, new Color(0.15f, 0.82f, 0.62f));
+            gatesActivated++;
+            ShowSubtitle(gatesActivated == 7
+                ? "دروازه هفتم: «آزادی، نبودن زنجیر نیست؛ پذیرفتن مسئولیت انتخاب است.»"
+                : "مُهر " + gatesActivated + " از 7 فعال شد. صدای دروازه بعدی از دور شنیده می‌شود.", 3.2f);
+            objective = gatesActivated == 7
+                ? (enemiesRemaining > 0 ? "هفت مُهر فعال شد؛ نگهبانان باقی‌مانده را شکست بده" : "هفت مُهر فعال شد؛ به دروازه نهایی برو")
+                : "هدف: مُهر بعدی را پیدا کن (" + gatesActivated + "/7)";
+        }
+    }
+
     private void CollectMemoryFragments()
     {
         if (memoryFragments == null) return;
@@ -404,7 +494,8 @@ public class E445Gameplay : MonoBehaviour
         Look();
         Move();
         CollectMedkits();
-        if (chapterIndex >= 2) { CollectMemoryFragments(); CheckExtraction(); }
+        if (chapterIndex >= 2 && chapterIndex <= 3) { CollectMemoryFragments(); CheckExtraction(); }
+        if (chapterIndex == 4) { CheckSevenGatesInteraction(); if (gatesActivated >= 7 && enemiesRemaining <= 0 && extractionBeacon != null && Vector3.Distance(playerRoot.position, extractionBeacon.position) <= 3.2f) Win(); }
         Combat();
         UpdateBoss();
     }
@@ -672,14 +763,15 @@ public class E445Gameplay : MonoBehaviour
         victory = true;
         if (chapterIndex == 1) E445SaveSystem.RecordBossDefeated();
         else if (chapterIndex == 2) E445SaveSystem.RecordChapterTwoComplete();
-        else E445SaveSystem.RecordChapterThreeComplete();
+        else if (chapterIndex == 3) E445SaveSystem.RecordChapterThreeComplete();
+        else E445SaveSystem.RecordChapterFourComplete();
         if (!bossRewardGranted)
         {
-            E445Progression.AddCredits(chapterIndex == 1 ? 250 : chapterIndex == 2 ? 150 : 200);
+            E445Progression.AddCredits(chapterIndex == 1 ? 250 : chapterIndex == 2 ? 150 : chapterIndex == 3 ? 200 : 300);
             bossRewardGranted = true;
         }
-        objective = chapterIndex == 1 ? "نگهبان نخستین شکست خورد | پاداش: 250 V-Credits" : chapterIndex == 2 ? "خاطرات شهر بازیابی شدند | پاداش: 150 V-Credits | فصل سوم آزاد شد" : "کتابخانه آرام گرفت | پاداش: 200 V-Credits | فصل چهارم آزاد شد";
-        ShowSubtitle(chapterIndex == 1 ? "E445: من انتخاب کردم... نه فرمانی که برایم نوشته بودند." : chapterIndex == 2 ? "E445: این خاطرات متعلق به من نبودند... پس چرا دردشان را حس می‌کنم؟" : "E445: حقیقت در کتاب‌ها نبود... در انتخاب کسانی بود که آن‌ها را نوشتند.", 8f);
+        objective = chapterIndex == 1 ? "نگهبان نخستین شکست خورد | پاداش: 250 V-Credits" : chapterIndex == 2 ? "خاطرات شهر بازیابی شدند | پاداش: 150 V-Credits | فصل سوم آزاد شد" : chapterIndex == 3 ? "کتابخانه آرام گرفت | پاداش: 200 V-Credits | فصل چهارم آزاد شد" : "هفت دروازه گشوده شد | پاداش: 300 V-Credits | فصل پنجم آزاد شد";
+        ShowSubtitle(chapterIndex == 1 ? "E445: من انتخاب کردم... نه فرمانی که برایم نوشته بودند." : chapterIndex == 2 ? "E445: این خاطرات متعلق به من نبودند... پس چرا دردشان را حس می‌کنم؟" : chapterIndex == 3 ? "E445: حقیقت در کتاب‌ها نبود... در انتخاب کسانی بود که آن‌ها را نوشتند." : "E445: هیچ دروازه‌ای مرا آزاد نکرد؛ این انتخاب‌های من بود.", 8f);
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
     }
@@ -749,7 +841,7 @@ public class E445Gameplay : MonoBehaviour
         {
             GUI.Box(new Rect(Screen.width / 2 - 220, Screen.height / 2 - 100, 440, 200), "");
             GUI.Label(new Rect(Screen.width / 2 - 200, Screen.height / 2 - 75, 400, 55), victory ? "پیروزی" : "شکست", titleStyle);
-            GUI.Label(new Rect(Screen.width / 2 - 200, Screen.height / 2 - 15, 400, 35), victory ? (chapterIndex == 2 ? "فصل سوم آزاد شد | Enter" : chapterIndex == 3 ? "فصل چهارم آزاد شد | Enter" : "پیروزی | Enter") : "برای بازگشت به منو Enter را بزن", hudStyle);
+            GUI.Label(new Rect(Screen.width / 2 - 200, Screen.height / 2 - 15, 400, 35), victory ? (chapterIndex == 2 ? "فصل سوم آزاد شد | Enter" : chapterIndex == 3 ? "فصل چهارم آزاد شد | Enter" : chapterIndex == 4 ? "فصل پنجم آزاد شد | Enter" : "پیروزی | Enter") : "برای بازگشت به منو Enter را بزن", hudStyle);
         }
         else if (!paused)
         {
