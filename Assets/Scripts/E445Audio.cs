@@ -95,7 +95,7 @@ public class E445Audio : MonoBehaviour
 
     public void PlaySfx(AudioClip clip)
     {
-        if (clip != null && SfxSource != null) SfxSource.PlayOneShot(clip, E445Settings.Sfx);
+        if (clip != null && SfxSource != null) SfxSource.PlayOneShot(clip);
     }
 
     public void PlayParry() { PlaySfx(parryCue); }
