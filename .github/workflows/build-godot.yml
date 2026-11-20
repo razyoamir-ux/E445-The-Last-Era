@@ -34,12 +34,12 @@ jobs:
 
       - name: Export Windows x64
         run: |
-          mkdir -p Release
-          godot --path GodotPort --export "Windows Desktop" Release/E445.exe
+          mkdir -p GodotPort/Release
+          godot --path GodotPort --export "Windows Desktop" GodotPort/Release/E445.exe
 
       - name: Upload game
         uses: actions/upload-artifact@v4
         with:
           name: E445-Godot-Windows-x64
-          path: Release/E445.exe
+          path: GodotPort/Release/E445.exe
           if-no-files-found: error
