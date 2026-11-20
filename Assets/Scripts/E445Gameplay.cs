@@ -40,6 +40,7 @@ public class E445Gameplay : MonoBehaviour
     private const float MaxBloodFuel = 100f;
     private const float DashFuelCost = 20f;
     private float bloodOverdriveTimer;
+    private float parryWindowTimer;
     private const float BloodOverdriveCost = 35f;
     private const float BloodOverdriveDuration = 8f;
 
@@ -165,6 +166,7 @@ public class E445Gameplay : MonoBehaviour
 
         elapsed += Time.deltaTime;
         bloodOverdriveTimer = Mathf.Max(0f, bloodOverdriveTimer - Time.deltaTime);
+        parryWindowTimer = Mathf.Max(0f, parryWindowTimer - Time.deltaTime);
         if (Input.GetKeyDown(KeyCode.F)) ActivateBloodOverdrive();
         attackCooldown -= Time.deltaTime;
         if (reloading)
@@ -286,25 +288,9 @@ public class E445Gameplay : MonoBehaviour
         }
         if (Input.GetMouseButtonDown(1) && attackCooldown <= 0f)
         {
-            attackCooldown = 0.7f;
-            RaycastHit hit;
-            if (Physics.Raycast(playerCamera.transform.position, playerCamera.transform.forward, out hit, 5f))
-            {
-                if (boss != null && (hit.transform == boss || hit.transform.IsChildOf(boss)))
-                {
-                    bossAttackCooldown = Mathf.Max(bossAttackCooldown, 0.7f);
-                    ShowSubtitle("دفع ضربه! فرصت ضدحمله فراهم شد.", 1.8f);
-                }
-                else
-                {
-                    E445Enemy target = hit.transform.GetComponent<E445Enemy>();
-                    if (target != null)
-                    {
-                        target.TakeDamage(12f * E445Progression.DamageMultiplier);
-                        ShowSubtitle("دفع و ضدحمله!", 1.2f);
-                    }
-                }
-            }
+            attackCooldown = 0.55f;
+            parryWindowTimer = 0.32f;
+            ShowSubtitle("آماده‌باش دفاعی! ضربه را در لحظه مناسب دفع کن.", 0.8f);
         }
     }
 
@@ -379,6 +365,19 @@ public class E445Gameplay : MonoBehaviour
     public void DamagePlayer(float amount, string line)
     {
         if (gameOver || victory) return;
+        if (parryWindowTimer > 0f)
+        {
+            parryWindowTimer = 0f;
+            playerHealth = Mathf.Min(100f, playerHealth + 4f);
+            if (boss != null)
+            {
+                bossHealth = Mathf.Max(0f, bossHealth - 24f * E445Progression.DamageMultiplier);
+                bossAttackCooldown = Mathf.Max(bossAttackCooldown, 1.25f);
+                if (bossHealth <= 0f) { Win(); return; }
+            }
+            ShowSubtitle("دفع دقیق! ضربه خنثی شد و ضدحمله اجرا شد.", 1.6f);
+            return;
+        }
         playerHealth -= amount;
         ShowSubtitle(line, 1.7f);
         if (playerHealth <= 0f) Lose();
@@ -512,7 +511,7 @@ public class E445Gameplay : MonoBehaviour
         }
         else if (!paused)
         {
-            GUI.Label(new Rect(Screen.width - 350, Screen.height - 34, 330, 24), "WASD حرکت | Space پرش | Q جاخالی | F فوران خونی | 1-3 سلاح | R بارگذاری | کلیک چپ حمله | راست دفع | Esc مکث", hudStyle);
+            GUI.Label(new Rect(Screen.width - 350, Screen.height - 34, 330, 24), "WASD حرکت | Space پرش | Q جاخالی | F فوران خونی | 1-3 سلاح | R بارگذاری | کلیک چپ حمله | راست دفع لحظه‌ای | Esc مکث", hudStyle);
         }
     }
 
