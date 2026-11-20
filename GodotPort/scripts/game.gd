@@ -579,18 +579,18 @@ func _build_chapter() -> void:
 
 func _make_label_3d(text_value: String, pos: Vector3, color: Color) -> MeshInstance:
     # Godot 3 has no built-in 3D text node; use a deliberate illuminated chapter sign.
-    var sign = MeshInstance.new()
+    var sign_mesh = MeshInstance.new()
     var panel_mesh = CubeMesh.new()
     panel_mesh.size = Vector3(8.0, 2.4, 0.22)
-    sign.mesh = panel_mesh
-    sign.translation = pos
+    sign_mesh.mesh = panel_mesh
+    sign_mesh.translation = pos
     var material = SpatialMaterial.new()
     material.albedo_color = Color(0.018, 0.035, 0.06)
     material.emission_enabled = true
     material.emission = color * 0.22
     material.roughness = 0.72
-    sign.set_surface_material(0, material)
-    return sign
+    sign_mesh.set_surface_material(0, material)
+    return sign_mesh
 
 func _spawn_enemies(count: int) -> void:
     for i in range(count):
