@@ -46,6 +46,10 @@ public class E445Gameplay : MonoBehaviour
     private int respawnsRemaining = 2;
     private bool checkpointReached;
     private bool resumeCheckpoint;
+    private bool survivalMode;
+    private int survivalWave;
+    private bool survivalIntermission;
+    private float survivalIntermissionTimer;
     private Transform[] sevenGateNodes;
     private int gatesActivated;
     private Transform[] creatorTerminals;
@@ -96,6 +100,21 @@ public class E445Gameplay : MonoBehaviour
 
     public bool IsCombatFrozen { get { return paused || victory || gameOver; } }
 
+    public static void BeginSurvival()
+    {
+        if (Instance != null)
+        {
+            E445Gameplay previous = Instance;
+            Instance = null;
+            Destroy(previous.gameObject);
+        }
+        Time.timeScale = 1f;
+        GameObject root = new GameObject("E445 Survival Arena");
+        E445Gameplay game = root.AddComponent<E445Gameplay>();
+        game.chapterIndex = 1;
+        game.survivalMode = true;
+    }
+
     public static void Begin(int chapter = 1, bool resume = false)
     {
         // Starting another chapter always creates a fresh world and fresh state.
@@ -141,10 +160,26 @@ public class E445Gameplay : MonoBehaviour
         }
         else if (chapterIndex == 8) BuildChapterEightWorld();
         else BuildWorld();
-        if (chapterIndex >= 2 && chapterIndex <= 6 || chapterIndex == 8) SpawnCampaignBoss();
+        if (survivalMode)
+        {
+            if (boss != null) Destroy(boss.gameObject);
+            boss = null;
+            E445Enemy[] initialEnemies = FindObjectsOfType<E445Enemy>();
+            for (int i = 0; i < initialEnemies.Length; i++) Destroy(initialEnemies[i].gameObject);
+            enemiesRemaining = 0;
+        }
+        else if (chapterIndex >= 2 && chapterIndex <= 6 || chapterIndex == 8) SpawnCampaignBoss();
         CreateWeaponViewModel();
-        SetupCheckpoint();
-        if (chapterIndex != 7) { SetupEchoCaches(); SetupChapterMedkits(); }
+        if (!survivalMode)
+        {
+            SetupCheckpoint();
+            if (chapterIndex != 7) { SetupEchoCaches(); SetupChapterMedkits(); }
+        }
+        else
+        {
+            StartSurvivalWave();
+            ShowSubtitle("میدان بقا: ده موج دشمن؛ هر موج سخت‌تر از قبلی. تا آخر دوام بیاور!", 5f);
+        }
         ShowSubtitle(chapterIndex == 2 ? "E445: شهر بی‌نام... انگار خاطرات اینجا زنده‌اند." : chapterIndex == 3 ? "E445: کتابخانه فراموش‌شدگان... هر کتاب، خاطره یک زندگی است." : chapterIndex == 4 ? "E445: هفت دروازه... هر کدام یک انتخاب، هر انتخاب بهایی دارد." : chapterIndex == 5 ? "E445: سازندگانم حقیقت را پنهان کردند؛ اینجا رد خون آن‌هاست." : chapterIndex == 6 ? "E445: فرمان آخر فعال شده؛ باید پیش از پاک‌سازی، آن را متوقف کنم." : "E445: اینجا کجاست؟ چرا صدایم... در ذهنم است؟", 5f);
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
@@ -1288,19 +1323,80 @@ public class E445Gameplay : MonoBehaviour
 
         Look();
         Move();
-        UpdateCheckpoint();
+        if (!survivalMode) UpdateCheckpoint();
         CollectMedkits();
-        CollectEchoCaches();
-        if (chapterIndex >= 2 && chapterIndex <= 3) { CollectMemoryFragments(); CheckExtraction(); }
-        if (chapterIndex == 4) { CheckSevenGatesInteraction(); if (gatesActivated >= 7 && enemiesRemaining <= 0 && extractionBeacon != null && Vector3.Distance(playerRoot.position, extractionBeacon.position) <= 3.2f) Win(); }
-        if (chapterIndex == 5) { CheckCreatorTerminals(); if (terminalsActivated >= 3 && enemiesRemaining <= 0 && extractionBeacon != null && Vector3.Distance(playerRoot.position, extractionBeacon.position) <= 3.2f) Win(); }
-        if (chapterIndex == 6) { CollectCommandShards(); if (commandShardsCollected >= 3 && enemiesRemaining <= 0 && extractionBeacon != null && Vector3.Distance(playerRoot.position, extractionBeacon.position) <= 3.2f) Win(); }
-        if (chapterIndex == 7) CheckChapterSevenChoice();
-        if (chapterIndex == 7 && chapterSevenPathChosen && enemiesRemaining <= 0 && extractionBeacon != null && Vector3.Distance(playerRoot.position, extractionBeacon.position) <= 3.2f) Win();
-        if (chapterIndex == 8) { CollectFinalChoiceItems(); if (finalChoiceCollected >= 3 && enemiesRemaining <= 0 && extractionBeacon != null && Vector3.Distance(playerRoot.position, extractionBeacon.position) <= 3.2f) Win(); }
+        if (survivalMode)
+        {
+            UpdateSurvival();
+        }
+        else
+        {
+            CollectEchoCaches();
+            if (chapterIndex >= 2 && chapterIndex <= 3) { CollectMemoryFragments(); CheckExtraction(); }
+            if (chapterIndex == 4) { CheckSevenGatesInteraction(); if (gatesActivated >= 7 && enemiesRemaining <= 0 && extractionBeacon != null && Vector3.Distance(playerRoot.position, extractionBeacon.position) <= 3.2f) Win(); }
+            if (chapterIndex == 5) { CheckCreatorTerminals(); if (terminalsActivated >= 3 && enemiesRemaining <= 0 && extractionBeacon != null && Vector3.Distance(playerRoot.position, extractionBeacon.position) <= 3.2f) Win(); }
+            if (chapterIndex == 6) { CollectCommandShards(); if (commandShardsCollected >= 3 && enemiesRemaining <= 0 && extractionBeacon != null && Vector3.Distance(playerRoot.position, extractionBeacon.position) <= 3.2f) Win(); }
+            if (chapterIndex == 7) CheckChapterSevenChoice();
+            if (chapterIndex == 7 && chapterSevenPathChosen && enemiesRemaining <= 0 && extractionBeacon != null && Vector3.Distance(playerRoot.position, extractionBeacon.position) <= 3.2f) Win();
+            if (chapterIndex == 8) { CollectFinalChoiceItems(); if (finalChoiceCollected >= 3 && enemiesRemaining <= 0 && extractionBeacon != null && Vector3.Distance(playerRoot.position, extractionBeacon.position) <= 3.2f) Win(); }
+        }
         Combat();
         AnimateWeaponViewModel();
         UpdateBoss();
+    }
+
+    private void StartSurvivalWave()
+    {
+        survivalWave = Mathf.Clamp(survivalWave + 1, 1, 10);
+        survivalIntermission = false;
+        int count = Mathf.Min(8, 2 + survivalWave);
+        float health = 48f + survivalWave * 11f;
+        float hitDamage = 6f + survivalWave * 1.15f;
+        float interval = Mathf.Max(1.25f, 2.15f - survivalWave * 0.055f);
+
+        for (int i = 0; i < count; i++)
+        {
+            float angle = (Mathf.PI * 2f * i / count) + survivalWave * 0.31f;
+            Vector3 position = new Vector3(Mathf.Cos(angle) * 11f, 1f, Mathf.Sin(angle) * 11f);
+            GameObject enemy = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            enemy.name = "Survival Wave " + survivalWave + " Enemy " + (i + 1);
+            enemy.transform.position = position;
+            enemy.transform.localScale = new Vector3(0.82f, 1.05f, 0.82f);
+            int archetype = (i + survivalWave) % 3;
+            Color tint = archetype == 1 ? new Color(0.12f, 0.72f, 0.72f)
+                : archetype == 2 ? new Color(0.72f, 0.24f, 0.12f)
+                : new Color(0.28f, 0.42f, 0.58f);
+            SetColor(enemy, tint);
+            enemy.AddComponent<E445Enemy>().Initialize(this, health, hitDamage, 1.9f, interval, false, false, archetype);
+            enemiesRemaining++;
+        }
+
+        objective = "میدان بقا | موج " + survivalWave + "/10 | دشمنان: " + enemiesRemaining;
+        if (survivalWave == 5 || survivalWave == 10)
+        {
+            ShowSubtitle("موج " + survivalWave + " آغاز شد؛ دشمنان زره سنگین‌تری دارند!", 3f);
+            if (E445Audio.Instance != null) E445Audio.Instance.PlayBossArrival();
+        }
+        else ShowSubtitle("موج " + survivalWave + " | " + count + " دشمن وارد میدان شدند.", 2.2f);
+    }
+
+    private void UpdateSurvival()
+    {
+        if (enemiesRemaining > 0) return;
+        if (survivalWave >= 10)
+        {
+            Win();
+            return;
+        }
+        if (!survivalIntermission)
+        {
+            survivalIntermission = true;
+            survivalIntermissionTimer = 3.2f;
+            ShowSubtitle("موج " + survivalWave + " پاکسازی شد؛ موج بعدی نزدیک است. مهمات و سلامتی را مدیریت کن.", 3.1f);
+            return;
+        }
+        survivalIntermissionTimer -= Time.deltaTime;
+        if (survivalIntermissionTimer <= 0f) StartSurvivalWave();
     }
 
     private void Look()
@@ -1734,7 +1830,11 @@ public class E445Gameplay : MonoBehaviour
         }
         Destroy(blood.GetComponent<Collider>());
         blood.AddComponent<E445BloodCell>().Initialize(this, 35f);
-        if (chapterIndex == 2 || chapterIndex == 3)
+        if (survivalMode)
+        {
+            objective = "میدان بقا | موج " + survivalWave + "/10 | دشمنان باقی‌مانده: " + enemiesRemaining;
+        }
+        else if (chapterIndex == 2 || chapterIndex == 3)
         {
             if (enemiesRemaining > 0) objective = "هدف: نگهبانان باقی‌مانده را شکست بده (" + enemiesRemaining + ")";
             else if (memoryFragments != null && fragmentsCollected < memoryFragments.Length) objective = chapterIndex == 2 ? "مسیر شهر امن‌تر شد؛ خاطرات گمشده را پیدا کن" : "نگهبانان کتابخانه شکست خوردند؛ صفحات زنده را پیدا کن";
@@ -1790,6 +1890,17 @@ public class E445Gameplay : MonoBehaviour
         if (victory || gameOver) return;
         victory = true;
         interactionPrompt = "";
+        if (survivalMode)
+        {
+            E445SaveSystem.RecordSurvivalBestWave(survivalWave);
+            int reward = 500 + survivalWave * 35;
+            E445Progression.AddCredits(reward);
+            objective = "ده موج میدان بقا پاکسازی شد | پاداش: " + reward + " V-Credits";
+            ShowSubtitle("E445: ده موج را پشت سر گذاشتم. میدان خاموش شد؛ اما این پیروزی در آمار من باقی می‌ماند.", 8f);
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+            return;
+        }
         if (chapterIndex == 8) CreateHumanEndingForm();
         if (chapterIndex == 1) E445SaveSystem.RecordBossDefeated();
         else if (chapterIndex == 2) E445SaveSystem.RecordChapterTwoComplete();
@@ -1907,7 +2018,8 @@ public class E445Gameplay : MonoBehaviour
         if (gameOver || victory) return;
         gameOver = true;
         E445SaveSystem.RecordPlayerDeath();
-        ShowSubtitle("E445: شکست خوردم؛ اما هنوز می‌توانم دوباره تلاش کنم.", 5f);
+        if (survivalMode) E445SaveSystem.RecordSurvivalBestWave(survivalWave);
+        ShowSubtitle(survivalMode ? "میدان بقا متوقف شد؛ رکورد موجت ذخیره شد." : "E445: شکست خوردم؛ اما هنوز می‌توانم دوباره تلاش کنم.", 5f);
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
     }
@@ -1923,13 +2035,14 @@ public class E445Gameplay : MonoBehaviour
     private void RestartChapter()
     {
         int chapter = chapterIndex;
+        bool restartSurvival = survivalMode;
         Time.timeScale = 1f;
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
         E445Gameplay activeGame = Instance != null ? Instance : this;
         Instance = null;
         Destroy(activeGame.gameObject);
-        Begin(chapter);
+        if (restartSurvival) BeginSurvival(); else Begin(chapter);
     }
 
     private void ReturnToMenu()
@@ -1952,7 +2065,7 @@ public class E445Gameplay : MonoBehaviour
             subtitleStyle = new GUIStyle(GUI.skin.box) { fontSize = 19, alignment = TextAnchor.MiddleCenter, wordWrap = true, normal = { textColor = Color.white, background = MakeTexture(new Color(0.015f, 0.025f, 0.05f, 0.88f)) } };
             titleStyle = new GUIStyle(GUI.skin.label) { fontSize = 34, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, normal = { textColor = new Color(0.35f, 0.82f, 1f) } };
         }
-        GUI.Label(new Rect(22, 18, 520, 30), "E445  |  " + Mathf.CeilToInt(playerHealth) + " HP  |  " + E445Progression.Credits + " V  |  سختی: " + E445Settings.DifficultyName, hudStyle);
+        GUI.Label(new Rect(22, 18, 520, 30), (survivalMode ? "میدان بقا | موج " + survivalWave + "/10" : "E445") + "  |  " + Mathf.CeilToInt(playerHealth) + " HP  |  " + E445Progression.Credits + " V  |  سختی: " + E445Settings.DifficultyName, hudStyle);
         GUI.Label(new Rect(22, 110, 520, 26), "سوخت خونی: " + Mathf.RoundToInt(bloodFuel) + "/100  |  جان ذخیره: " + respawnsRemaining + "  |  فوران: " + (bloodOverdriveTimer > 0f ? Mathf.CeilToInt(bloodOverdriveTimer) + "s" : "F"), hudStyle);
         GUI.Label(new Rect(22, 138, 360, 24), "پژواک‌های پنهان: " + echoCachesFound + "/3", hudStyle);
         GUI.Label(new Rect(22, 50, 540, 28), objective, hudStyle);
