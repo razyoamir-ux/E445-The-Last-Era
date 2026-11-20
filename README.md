@@ -43,3 +43,14 @@ Unity 2020.3.48f1، Built-in Render Pipeline.
 
 ## امضا و انتشار
 برای انتشار نهایی باید فایل اجرایی با گواهی Code Signing امضا شود. گواهی خودامضا ممکن است هشدار ناشر ناشناس ایجاد کند. کلید خصوصی یا گواهی امضا نباید داخل مخزن قرار بگیرد.
+
+
+## Combat prototype update
+
+- Three switchable weapons: energy blade (1), pulse rifle (2), and heavy shotgun (3), each with different range, damage, and fire delay.
+- Three Arcadia sentinel enemies pursue and attack the player; each defeated sentinel awards 35 V-Credits.
+- The First Guardian remains a two-phase boss and awards 250 V-Credits on defeat.
+- Left mouse fires/attacks; right mouse performs a short-range counter attempt. The pulse rifle and shotgun currently use lightweight raycast hitscan logic (no expensive projectile simulation).
+- All spoken story content remains Persian on-screen subtitles only; there is no character voice acting.
+
+This is still a source prototype. It has not yet been imported, compiled, or tested in the Unity Editor, and no Windows game executable or signed release has been produced.
