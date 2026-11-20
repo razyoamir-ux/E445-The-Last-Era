@@ -44,6 +44,7 @@ var finished = false
 var victory = false
 var survival = false
 var survival_wave = 0
+var survival_intermission = 0.0
 var difficulty = 1
 var settings = {"quality": 0, "difficulty": 1, "mouse_sensitivity": 1.0}
 var yaw = 0.0
@@ -72,6 +73,7 @@ func _ready() -> void:
     credits = int(progress.get("credits", 0))
     story_choice = int(progress.get("story_choice", 0))
     kills = int(progress.get("kills", 0))
+    echoes_found = int(progress.get("memory_fragments", 0))
     difficulty = int(progress.get("difficulty", 1))
     settings["quality"] = int(progress.get("quality", 0))
     settings["difficulty"] = difficulty
@@ -438,23 +440,43 @@ func _build_chapter() -> void:
         var block_color = colors[chapter - 1].linear_interpolate(Color(0.12, 0.15, 0.2), 0.45)
         _spawn_cover(Vector3(x, height * 0.5, z), Vector3(2.2, height, 2.2), block_color)
     _spawn_cover(Vector3(0, 0.65, -14), Vector3(8, 1.3, 2.0), colors[chapter - 1])
-    if chapter == 4:
+    if chapter == 1:
+        _spawn_cover(Vector3(-7, 2.0, -18), Vector3(2, 4, 22), colors[chapter - 1].darkened(0.25))
+        _spawn_cover(Vector3(7, 2.0, -18), Vector3(2, 4, 22), colors[chapter - 1].darkened(0.25))
+    elif chapter == 2:
+        for i in range(5):
+            _spawn_cover(Vector3(-18 + i * 9, 3, -22), Vector3(5, 6, 2), colors[chapter - 1].darkened(0.2))
+    elif chapter == 3:
+        for i in range(4):
+            _spawn_cover(Vector3(-12 + i * 8, 2.4, -18), Vector3(2, 4.8, 16), colors[chapter - 1].darkened(0.2))
+    elif chapter == 4:
+        for i in range(7):
+            _spawn_cover(Vector3(-18 + i * 6, 3.2, -24), Vector3(0.8, 6.4, 0.8), colors[chapter - 1].lightened(0.25))
         objective = "هدف: هفت مُهر را فعال کن"
         for i in range(7):
             _spawn_pickup(Vector3(-15 + i * 5, 0.8, -10 - (i % 2) * 5), "gate", i)
     elif chapter == 5:
+        _spawn_cover(Vector3(-13, 4, -18), Vector3(3, 8, 18), colors[chapter - 1].darkened(0.25))
+        _spawn_cover(Vector3(13, 4, -18), Vector3(3, 8, 18), colors[chapter - 1].darkened(0.25))
         objective = "هدف: سه پایانه آرشیو را فعال کن"
         for i in range(3):
             _spawn_pickup(Vector3(-8 + i * 8, 0.8, -12), "terminal", i)
     elif chapter == 6:
+        for i in range(6):
+            _spawn_cover(Vector3(-20 + i * 8, 1.8, -25 + (i % 2) * 8), Vector3(2.5, 3.6, 2.5), colors[chapter - 1].lightened(0.15))
         objective = "هدف: سه قطعه فرمان را جمع کن"
         for i in range(3):
             _spawn_pickup(Vector3(-8 + i * 8, 0.8, -12), "shard", i)
     elif chapter == 7:
+        _spawn_cover(Vector3(-10, 5, -22), Vector3(1.2, 10, 18), colors[chapter - 1].lightened(0.15))
+        _spawn_cover(Vector3(10, 5, -22), Vector3(1.2, 10, 18), colors[chapter - 1].lightened(0.15))
         objective = "هدف: انتخاب کن؛ خاطرات یا رهایی"
         _spawn_pickup(Vector3(-4, 0.8, -12), "choice_memory", 1)
         _spawn_pickup(Vector3(4, 0.8, -12), "choice_release", 2)
     elif chapter == 8:
+        _spawn_cover(Vector3(-6, 3.5, -24), Vector3(2, 7, 2), colors[chapter - 1].lightened(0.3))
+        _spawn_cover(Vector3(6, 3.5, -24), Vector3(2, 7, 2), colors[chapter - 1].lightened(0.3))
+        _spawn_cover(Vector3(0, 7, -30), Vector3(16, 1, 1), colors[chapter - 1].lightened(0.3))
         objective = "هدف: نگهبان سپیده‌دم را شکست بده"
     for i in range(3):
         _spawn_pickup(Vector3(-12 + i * 12, 0.65, 8), "echo", i)
@@ -581,9 +603,15 @@ func _interact() -> void:
         if player.global_transform.origin.distance_to(item.global_transform.origin) < 2.5:
             var kind = str(item.get_meta("kind"))
             if kind == "echo":
-                echoes_found += 1
-                credits += 40
-                _subtitle("پژواک خاطره بازیابی شد: " + LORE[chapter - 1], 3.5)
+                var echo_key = "echo_%d_%d" % [chapter, int(item.get_meta("index"))]
+                if not bool(progress.get(echo_key, false)):
+                    echoes_found += 1
+                    credits += 40
+                    progress[echo_key] = true
+                    progress["memory_fragments"] = echoes_found
+                    _subtitle("پژواک خاطره بازیابی شد؛ ۴۰ اعتبار دریافت کردی: " + LORE[chapter - 1], 3.5)
+                else:
+                    _subtitle("این خاطره را قبلاً بازیابی کرده‌ای.", 1.8)
             elif kind == "gate" or kind == "terminal" or kind == "shard":
                 chapter_progress += 1
                 _subtitle("بخش مأموریت فعال شد", 1.5)
@@ -748,13 +776,20 @@ func _subtitle(value: String, duration: float) -> void:
     subtitle_time = duration
 func _start_survival_wave() -> void:
     survival_wave += 1
+    survival_intermission = 0.0
     boss_health = 0
     boss_max_health = 0
     _subtitle("موج بقا %d از ۱۰ — آماده باش!" % survival_wave, 2.5)
     _spawn_enemies(min(3 + survival_wave, 8))
 func _update_survival() -> void:
     if survival and enemies.empty() and survival_wave < 10:
-        _start_survival_wave()
+        if survival_intermission <= 0.0:
+            survival_intermission = 3.0
+            _subtitle("موج پاکسازی شد؛ موج بعدی تا ۳ ثانیه دیگر آغاز می‌شود.", 2.8)
+        else:
+            survival_intermission -= get_process_delta_time()
+            if survival_intermission <= 0.0:
+                _start_survival_wave()
     elif survival and enemies.empty() and survival_wave >= 10:
         finished = true
         victory = true
