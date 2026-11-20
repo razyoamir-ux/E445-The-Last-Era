@@ -16,6 +16,8 @@ public class E445Audio : MonoBehaviour
     private AudioClip dashCue;
     private AudioClip bossCue;
     private AudioClip shotCue;
+    private AudioClip damageCue;
+    private AudioClip reloadCue;
 
     private void Awake()
     {
@@ -37,6 +39,8 @@ public class E445Audio : MonoBehaviour
         dashCue = CreateSweep("E445 Dash", 0.2f, 180f, 720f, 0.24f);
         bossCue = CreateSweep("E445 Boss Arrival", 0.85f, 110f, 55f, 0.3f);
         shotCue = CreateSweep("E445 Weapon Pulse", 0.12f, 240f, 90f, 0.16f);
+        damageCue = CreateSweep("E445 Damage Impact", 0.24f, 95f, 42f, 0.28f);
+        reloadCue = CreateSweep("E445 Reload", 0.32f, 330f, 660f, 0.12f);
 
         MusicSource.clip = ambience;
         MusicSource.Play();
@@ -103,6 +107,8 @@ public class E445Audio : MonoBehaviour
     public void PlayDash() { PlaySfx(dashCue); }
     public void PlayBossArrival() { PlaySfx(bossCue); }
     public void PlayWeaponPulse() { PlaySfx(shotCue); }
+    public void PlayDamage() { PlaySfx(damageCue); }
+    public void PlayReload() { PlaySfx(reloadCue); }
 
     private void OnDestroy()
     {
