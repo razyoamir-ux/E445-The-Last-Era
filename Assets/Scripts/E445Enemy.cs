@@ -136,7 +136,7 @@ public class E445Enemy : MonoBehaviour
         if (health <= 0f)
         {
             dead = true;
-            if (game != null) game.OnSentinelKilled(transform.position);
+            if (game != null) game.OnSentinelKilled(transform.position, elite);
             Destroy(gameObject);
         }
     }
