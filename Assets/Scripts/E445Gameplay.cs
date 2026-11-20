@@ -1370,11 +1370,7 @@ public class E445Gameplay : MonoBehaviour
             if (medkits[i] == null) continue;
             if (Vector3.Distance(playerRoot.position, medkits[i].position) <= 1.65f)
             {
-                if (playerHealth >= 100f)
-                {
-                    ShowSubtitle("سلامتی کامل است؛ سلول ترمیم را برای بعد نگه دار.", 1.3f);
-                    continue;
-                }
+                if (playerHealth >= 100f) continue;
                 playerHealth = Mathf.Min(100f, playerHealth + 35f);
                 if (E445Audio.Instance != null) E445Audio.Instance.PlayPickup();
                 Destroy(medkits[i].gameObject);
