@@ -314,6 +314,7 @@ func _start_world(resume := false) -> void:
     camera.current = true
     player.add_child(camera)
     _build_floor()
+    _setup_lighting()
     _build_chapter()
     _spawn_enemies(4 + chapter)
     _create_hud()
@@ -331,6 +332,42 @@ func _start_world(resume := false) -> void:
             shotgun_ammo = snapshot.shotgun_ammo
             shotgun_reserve = snapshot.shotgun_reserve
     Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+
+
+func _setup_lighting() -> void:
+    var world = WorldEnvironment.new()
+    var environment = Environment.new()
+    environment.background_mode = Environment.BG_COLOR
+    environment.background_color = Color(0.012, 0.018, 0.03)
+    environment.ambient_light_color = Color(0.48, 0.53, 0.62)
+    environment.ambient_light_energy = 0.85
+    world.environment = environment
+    add_child(world)
+    var sun = DirectionalLight.new()
+    sun.rotation_degrees = Vector3(-48, -32, 0)
+    sun.light_color = Color(0.62, 0.72, 0.9)
+    sun.light_energy = 0.72
+    sun.shadow_enabled = false
+    add_child(sun)
+
+func _spawn_cover(pos: Vector3, size: Vector3, color: Color) -> void:
+    var body = StaticBody.new()
+    body.translation = pos
+    var collision = CollisionShape.new()
+    var box = BoxShape.new()
+    box.extents = size * 0.5
+    collision.shape = box
+    body.add_child(collision)
+    var visual = MeshInstance.new()
+    var mesh = CubeMesh.new()
+    mesh.size = size
+    visual.mesh = mesh
+    var material = SpatialMaterial.new()
+    material.albedo_color = color
+    material.roughness = 0.92
+    visual.set_surface_material(0, material)
+    body.add_child(visual)
+    add_child(body)
 
 func _build_floor() -> void:
     var floor_body = StaticBody.new()
@@ -366,6 +403,14 @@ func _build_chapter() -> void:
         Color(0.18,0.12,0.32), Color(0.45,0.35,0.18)]
     var title = _make_label_3d(CHAPTERS[chapter - 1], Vector3(0, 5, -16), colors[chapter - 1])
     add_child(title)
+    for i in range(10):
+        var side = -1.0 if i % 2 == 0 else 1.0
+        var x = side * (8.0 + float(i / 2) * 3.2)
+        var z = -6.0 - float(i % 5) * 6.0
+        var height = 2.8 + float((i + chapter) % 4) * 1.35
+        var block_color = colors[chapter - 1].linear_interpolate(Color(0.12, 0.15, 0.2), 0.45)
+        _spawn_cover(Vector3(x, height * 0.5, z), Vector3(2.2, height, 2.2), block_color)
+    _spawn_cover(Vector3(0, 0.65, -14), Vector3(8, 1.3, 2.0), colors[chapter - 1])
     if chapter == 4:
         objective = "هدف: هفت مُهر را فعال کن"
         for i in range(7):
