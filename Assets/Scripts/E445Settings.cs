@@ -21,6 +21,7 @@ public static class E445Settings
     // 0 = story/easy, 1 = standard, 2 = hard.
     public static int Difficulty { get { return Mathf.Clamp(PlayerPrefs.GetInt(DifficultyKey, 1), 0, 2); } set { PlayerPrefs.SetInt(DifficultyKey, Mathf.Clamp(value, 0, 2)); PlayerPrefs.Save(); } }
     public static float EnemyDamageMultiplier { get { return Difficulty == 0 ? 0.72f : (Difficulty == 2 ? 1.35f : 1f); } }
+    public static float EnemyHealthMultiplier { get { return Difficulty == 0 ? 0.85f : (Difficulty == 2 ? 1.25f : 1f); } }
     public static string DifficultyName { get { return Difficulty == 0 ? "داستانی" : (Difficulty == 2 ? "سخت" : "معمولی"); } }
 
     public static void ApplyLaunchArguments()
