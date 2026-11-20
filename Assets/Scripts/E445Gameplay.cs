@@ -1594,6 +1594,7 @@ public class E445Gameplay : MonoBehaviour
             ShowSubtitle("با جهش خونی از ضربه عبور کردی.", 0.8f);
             return;
         }
+        if (bossSource) amount *= E445Settings.EnemyDamageMultiplier;
         if (parryWindowTimer > 0f)
         {
             parryWindowTimer = 0f;
