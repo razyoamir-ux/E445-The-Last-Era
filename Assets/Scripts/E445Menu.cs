@@ -3,7 +3,7 @@ using UnityEngine;
 /// <summary>Stylized main menu and settings. Character and boss dialogue is intentionally authored by the project owner.</summary>
 public class E445Menu : MonoBehaviour
 {
-    private enum Page { Main, Settings, Credits }
+    private enum Page { Main, Settings, Credits, Armory }
     private Page page = Page.Main;
     private GUIStyle title, button, small, panel, label;
     private Texture2D background;
@@ -49,6 +49,7 @@ public class E445Menu : MonoBehaviour
         if (page == Page.Main)
         {
             if (MenuButton(x, y, w, "شروع بازی")) { started = true; E445Gameplay.Begin(); }
+            if (MenuButton(x, y += 58, w, "زرادخانه")) page = Page.Armory;
             if (MenuButton(x, y += 58, w, "تنظیمات")) page = Page.Settings;
             if (MenuButton(x, y += 58, w, "درباره بازی")) page = Page.Credits;
             if (MenuButton(x, y += 58, w, "خروج")) Application.Quit();
@@ -69,6 +70,19 @@ public class E445Menu : MonoBehaviour
             if (GUI.Button(new Rect(24, 202, 145, 42), "ذخیره")) SaveSettings();
             if (GUI.Button(new Rect(180, 202, 145, 42), "بازگشت")) { SaveSettings(); page = Page.Main; }
             GUI.EndGroup();
+        }
+        else if (page == Page.Armory)
+        {
+            GUI.Box(new Rect(x, y, w, 235), "زرادخانه E445");
+            GUI.Label(new Rect(x + 24, y + 42, w - 48, 35), "اعتبار: " + E445Progression.Credits + " V-Credits", label);
+            GUI.Label(new Rect(x + 24, y + 78, w - 48, 30), "سطح سلاح: " + E445Progression.WeaponLevel + " / 5", label);
+            GUI.Label(new Rect(x + 24, y + 110, w - 48, 30), "قدرت ضربه: " + Mathf.RoundToInt(E445Progression.DamageMultiplier * 100f) + "%", label);
+            string upgradeText = E445Progression.WeaponLevel >= 5 ? "سلاح در بالاترین سطح است" : "ارتقای سلاح - " + E445Progression.NextUpgradeCost + " اعتبار";
+            if (GUI.Button(new Rect(x + 24, y + 150, w - 48, 38), upgradeText) && E445Progression.BuyWeaponUpgrade())
+            {
+                quality = E445Settings.Quality;
+            }
+            if (MenuButton(x, y + 195, w, "بازگشت")) page = Page.Main;
         }
         else
         {
