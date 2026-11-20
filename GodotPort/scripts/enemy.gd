@@ -86,6 +86,9 @@ func _finish_attack() -> void:
 func take_damage(amount: float) -> void:
     if dead:
         return
+    if boss and game != null and not game.is_boss_vulnerable():
+        game._subtitle("هسته‌ی باس هنوز محافظت می‌شود؛ ابتدا هدف‌های مأموریت را کامل کن.", 1.8)
+        return
     health -= amount
     stagger = 0.16
     if game != null:
