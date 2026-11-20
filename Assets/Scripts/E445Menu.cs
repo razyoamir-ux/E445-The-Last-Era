@@ -11,7 +11,8 @@ public class E445Menu : MonoBehaviour
     private bool started;
     private float music, sfx, sensitivity;
     private int quality;
-    private bool fullscreen;\n    private int difficulty;
+    private bool fullscreen;
+    private int difficulty;
 
     private void Start()
     {
@@ -92,8 +93,11 @@ public class E445Menu : MonoBehaviour
             GUI.Label(new Rect(24, 154, 150, 26), "کیفیت گرافیک", label);
             if (GUI.Button(new Rect(180, 151, 100, 30), quality == 0 ? "خیلی پایین" : quality == 1 ? "پایین" : quality == 2 ? "متوسط" : "بالا")) quality = (quality + 1) % 4;
             if (GUI.Button(new Rect(290, 151, 145, 30), fullscreen ? "تمام‌صفحه: روشن" : "تمام‌صفحه: خاموش")) fullscreen = !fullscreen;
-            if (GUI.Button(new Rect(24, 202, 145, 42), "ذخیره")) SaveSettings();
-            if (GUI.Button(new Rect(180, 202, 145, 42), "بازگشت")) { SaveSettings(); page = Page.Main; }
+            GUI.Label(new Rect(24, 190, 150, 26), "سختی بازی", label);
+            string[] difficultyNames = { "داستانی", "معمولی", "سخت" };
+            if (GUI.Button(new Rect(180, 186, 145, 30), difficultyNames[difficulty])) difficulty = (difficulty + 1) % 3;
+            if (GUI.Button(new Rect(24, 232, 145, 42), "ذخیره")) SaveSettings();
+            if (GUI.Button(new Rect(180, 232, 145, 42), "بازگشت")) { SaveSettings(); page = Page.Main; }
             GUI.EndGroup();
         }
         else if (page == Page.Armory)
