@@ -1,6 +1,8 @@
 name: Build E445 Windows Game
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 jobs:
