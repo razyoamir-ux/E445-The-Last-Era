@@ -57,24 +57,27 @@ public class E445Menu : MonoBehaviour
         }
         else if (page == Page.Chapters)
         {
-            GUI.Box(new Rect(x, y, w, 370), "فصل‌های داستان");
-            GUI.Label(new Rect(x + 22, y + 42, w - 44, 30), "فصل‌های آزادشده: " + E445SaveSystem.UnlockedChapter + " از 8", label);
-            GUI.Label(new Rect(x + 22, y + 76, w - 44, 28), "نگهبان‌ها: " + E445SaveSystem.SentinelKills + " | خاطرات: " + E445SaveSystem.MemoryFragments, small);
-            if (GUI.Button(new Rect(x + 24, y + 112, w - 48, 42), "فصل اول: صدای بیداری")) { started = true; E445Gameplay.Begin(1); }
-            GUI.enabled = E445SaveSystem.UnlockedChapter >= 2;
-            if (GUI.Button(new Rect(x + 24, y + 162, w - 48, 42), E445SaveSystem.UnlockedChapter >= 2 ? "فصل دوم: شهر بی‌نام" : "فصل دوم: قفل است")) { started = true; E445Gameplay.Begin(2); }
-            GUI.enabled = E445SaveSystem.UnlockedChapter >= 3;
-            if (GUI.Button(new Rect(x + 24, y + 212, w - 48, 42), E445SaveSystem.UnlockedChapter >= 3 ? "فصل سوم: کتابخانه فراموش‌شدگان" : "فصل سوم: قفل است")) { started = true; E445Gameplay.Begin(3); }
-            GUI.enabled = E445SaveSystem.UnlockedChapter >= 4;
-            if (GUI.Button(new Rect(x + 24, y + 262, w - 48, 42), E445SaveSystem.UnlockedChapter >= 4 ? "فصل چهارم: هفت دروازه" : "فصل چهارم: قفل است")) { started = true; E445Gameplay.Begin(4); }
-            GUI.enabled = E445SaveSystem.UnlockedChapter >= 5;
-            if (GUI.Button(new Rect(x + 24, y + 312, w - 48, 42), E445SaveSystem.UnlockedChapter >= 5 ? "فصل پنجم: گناه سازندگان" : "فصل پنجم: قفل است")) { started = true; E445Gameplay.Begin(5); }
-            GUI.enabled = E445SaveSystem.UnlockedChapter >= 6;
-            if (GUI.Button(new Rect(x + 24, y + 362, w - 48, 42), E445SaveSystem.UnlockedChapter >= 6 ? "فصل ششم: فرمان آخر" : "فصل ششم: قفل است")) { started = true; E445Gameplay.Begin(6); }
-            GUI.enabled = false;
-            GUI.Button(new Rect(x + 24, y + 412, w - 48, 42), "فصل هفتم: آن سوی آینه (به‌زودی)");
+            GUI.Box(new Rect(x, y, w, 380), "فصل‌های داستان");
+            GUI.Label(new Rect(x + 18, y + 38, w - 36, 28), "پیشرفت: " + E445SaveSystem.UnlockedChapter + " از 8", small);
+            string[] names = { "۱ | صدای بیداری", "۲ | شهر بی‌نام", "۳ | کتابخانه فراموش‌شدگان", "۴ | هفت دروازه", "۵ | گناه سازندگان", "۶ | فرمان آخر", "۷ | آن سوی آینه", "۸ | آخرین عصر" };
+            float colW = (w - 52f) * 0.5f;
+            for (int i = 0; i < 8; i++)
+            {
+                int chapter = i + 1;
+                float bx = x + 18f + (i % 2) * (colW + 10f);
+                float by = y + 78f + (i / 2) * 58f;
+                bool unlocked = E445SaveSystem.UnlockedChapter >= chapter;
+                GUI.enabled = unlocked;
+                if (GUI.Button(new Rect(bx, by, colW, 48), unlocked ? names[i] : "قفل | " + names[i]))
+                {
+                    started = true;
+                    E445Gameplay.Begin(chapter);
+                }
+            }
             GUI.enabled = true;
-            if (MenuButton(x, y + 462, w, "بازگشت")) page = Page.Main;
+            string route = E445SaveSystem.StoryChoice == 1 ? "مسیر خاطرات" : E445SaveSystem.StoryChoice == 2 ? "مسیر رهایی" : "انتخاب نشده";
+            GUI.Label(new Rect(x + 16, y + 318, w - 32, 22), "مسیر ثبت‌شده: " + route, small);
+            if (MenuButton(x, y + 344, w, "بازگشت")) page = Page.Main;
         }
         else if (page == Page.Settings)
         {
