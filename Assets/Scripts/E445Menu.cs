@@ -3,7 +3,7 @@ using UnityEngine;
 /// <summary>Stylized main menu and settings. Character and boss dialogue is intentionally authored by the project owner.</summary>
 public class E445Menu : MonoBehaviour
 {
-    private enum Page { Main, Settings, Credits, Armory }
+    private enum Page { Main, Chapters, Settings, Credits, Armory }
     private Page page = Page.Main;
     private GUIStyle title, button, small, panel, label;
     private Texture2D background;
@@ -49,10 +49,24 @@ public class E445Menu : MonoBehaviour
         if (page == Page.Main)
         {
             if (MenuButton(x, y, w, "شروع بازی")) { started = true; E445Gameplay.Begin(); }
+            if (MenuButton(x, y += 58, w, "انتخاب فصل‌ها")) page = Page.Chapters;
             if (MenuButton(x, y += 58, w, "زرادخانه")) page = Page.Armory;
             if (MenuButton(x, y += 58, w, "تنظیمات")) page = Page.Settings;
             if (MenuButton(x, y += 58, w, "درباره بازی")) page = Page.Credits;
             if (MenuButton(x, y += 58, w, "خروج")) Application.Quit();
+        }
+        else if (page == Page.Chapters)
+        {
+            GUI.Box(new Rect(x, y, w, 300), "فصل‌های داستان");
+            GUI.Label(new Rect(x + 22, y + 42, w - 44, 30), "فصل‌های آزادشده: " + E445SaveSystem.UnlockedChapter + " از 8", label);
+            GUI.Label(new Rect(x + 22, y + 76, w - 44, 28), "نگهبان‌ها: " + E445SaveSystem.SentinelKills + " | خاطرات: " + E445SaveSystem.MemoryFragments, small);
+            if (GUI.Button(new Rect(x + 24, y + 112, w - 48, 42), "فصل اول: صدای بیداری")) { started = true; E445Gameplay.Begin(1); }
+            GUI.enabled = E445SaveSystem.UnlockedChapter >= 2;
+            if (GUI.Button(new Rect(x + 24, y + 162, w - 48, 42), E445SaveSystem.UnlockedChapter >= 2 ? "فصل دوم: شهر بی‌نام" : "فصل دوم: قفل است")) { started = true; E445Gameplay.Begin(2); }
+            GUI.enabled = false;
+            GUI.Button(new Rect(x + 24, y + 212, w - 48, 42), "فصل سوم: کتابخانه فراموش‌شدگان (به‌زودی)");
+            GUI.enabled = true;
+            if (MenuButton(x, y + 258, w, "بازگشت")) page = Page.Main;
         }
         else if (page == Page.Settings)
         {
