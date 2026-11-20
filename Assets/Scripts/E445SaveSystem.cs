@@ -11,12 +11,16 @@ public static class E445SaveSystem
     private const string BloodFuelKey = "e445_stat_blood_fuel";
     private const string DeathsKey = "e445_stat_deaths";
     private const string UnlockedChapterKey = "e445_unlocked_chapter";
+    private const string MemoryFragmentsKey = "e445_memory_fragments";
+    private const string ChapterTwoCompletionsKey = "e445_chapter_two_completions";
 
     public static int SentinelKills { get { return Mathf.Max(0, PlayerPrefs.GetInt(SentinelKillsKey, 0)); } }
     public static int BossWins { get { return Mathf.Max(0, PlayerPrefs.GetInt(BossWinsKey, 0)); } }
     public static int BloodFuelCollected { get { return Mathf.Max(0, PlayerPrefs.GetInt(BloodFuelKey, 0)); } }
     public static int Deaths { get { return Mathf.Max(0, PlayerPrefs.GetInt(DeathsKey, 0)); } }
     public static int UnlockedChapter { get { return Mathf.Clamp(PlayerPrefs.GetInt(UnlockedChapterKey, 1), 1, 8); } }
+    public static int MemoryFragments { get { return Mathf.Max(0, PlayerPrefs.GetInt(MemoryFragmentsKey, 0)); } }
+    public static int ChapterTwoCompletions { get { return Mathf.Max(0, PlayerPrefs.GetInt(ChapterTwoCompletionsKey, 0)); } }
 
     public static void RecordSentinelDefeated()
     {
@@ -32,6 +36,18 @@ public static class E445SaveSystem
     {
         Increment(BossWinsKey, 1);
         if (UnlockedChapter < 2) PlayerPrefs.SetInt(UnlockedChapterKey, 2);
+        PlayerPrefs.Save();
+    }
+
+    public static void RecordMemoryFragment()
+    {
+        Increment(MemoryFragmentsKey, 1);
+    }
+
+    public static void RecordChapterTwoComplete()
+    {
+        Increment(ChapterTwoCompletionsKey, 1);
+        if (UnlockedChapter < 3) PlayerPrefs.SetInt(UnlockedChapterKey, 3);
         PlayerPrefs.Save();
     }
 
