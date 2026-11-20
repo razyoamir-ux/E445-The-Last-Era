@@ -68,6 +68,9 @@ func _ready() -> void:
     save_system = SaveSystem.new()
     add_child(save_system)
     progress = save_system.load_progress()
+    credits = int(progress.get("credits", 0))
+    story_choice = int(progress.get("story_choice", 0))
+    kills = int(progress.get("kills", 0))
     _setup_input()
     show_main_menu()
 
@@ -108,7 +111,9 @@ func _process(delta: float) -> void:
     overdrive_time = max(0.0, overdrive_time - delta)
     subtitle_time = max(0.0, subtitle_time - delta)
     if hud_label != null:
-        hud_label.text = "E445  |  HP %d  |  سوخت %d  |  V-Credits %d  |  %s" % [int(health), int(fuel), credits, CHAPTERS[chapter - 1]]
+        var weapon_names = ["تیغه انرژی", "تفنگ پالس", "شات‌گان"]
+        var ammo_text = "∞" if weapon == 0 else ("%d / %d" % [pulse_ammo, pulse_reserve] if weapon == 1 else "%d / %d" % [shotgun_ammo, shotgun_reserve])
+        hud_label.text = "E445 | HP %d | سوخت %d | اعتبار %d | %s | %s | %s" % [int(health), int(fuel), credits, weapon_names[weapon], ammo_text, CHAPTERS[chapter - 1]]
     if subtitle_label != null:
         subtitle_label.text = subtitle_text if subtitle_time > 0 else ""
     if boss_label != null:
