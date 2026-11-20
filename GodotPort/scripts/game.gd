@@ -613,12 +613,52 @@ func _chapter_complete() -> void:
     if chapter == 8:
         finished = true
         victory = true
-        _subtitle("E445 به انسان تبدیل شد؛ آخرین عصر آغاز می‌شود.", 8.0)
         progress["unlocked_chapter"] = 8
+        progress["current_chapter"] = 8
+        _save_game()
+        _show_ending_screen()
     else:
         progress["unlocked_chapter"] = max(int(progress.get("unlocked_chapter", 1)), chapter + 1)
+        _save_game()
         progress["current_chapter"] = chapter + 1
-    _save_game()
+        save_system.save_progress(progress)
+        paused = true
+        Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+        _show_chapter_clear()
+
+func _show_chapter_clear() -> void:
+    _clear_menu()
+    menu_layer = CanvasLayer.new()
+    add_child(menu_layer)
+    var panel = VBoxContainer.new()
+    panel.anchor_left = 0.2
+    panel.anchor_right = 0.8
+    panel.anchor_top = 0.25
+    panel.anchor_bottom = 0.75
+    menu_layer.add_child(panel)
+    _add_label(panel, "فصل %d کامل شد!" % chapter, 28)
+    _add_label(panel, "مسیر فصل بعدی باز شد.", 18)
+    _add_button(panel, "ادامه به فصل بعد", "_next_chapter", [])
+    _add_button(panel, "ذخیره و بازگشت به منو", "_return_menu", [])
+
+func _next_chapter() -> void:
+    _start_chapter(min(8, chapter + 1))
+
+func _show_ending_screen() -> void:
+    _clear_menu()
+    Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+    menu_layer = CanvasLayer.new()
+    add_child(menu_layer)
+    var panel = VBoxContainer.new()
+    panel.anchor_left = 0.15
+    panel.anchor_right = 0.85
+    panel.anchor_top = 0.2
+    panel.anchor_bottom = 0.8
+    menu_layer.add_child(panel)
+    _add_label(panel, "E445: THE LAST ERA", 30)
+    _add_label(panel, "E445 به انسان تبدیل شد.", 24)
+    _add_label(panel, "آخرین عصر آغاز می‌شود.", 20)
+    _add_button(panel, "بازگشت به منوی اصلی", "_return_menu", [])
 
 func _save_game() -> void:
     progress["current_chapter"] = chapter
