@@ -77,3 +77,12 @@ This is still a source prototype. It has not yet been imported, compiled, or tes
 - Defeating the First Guardian unlocks campaign chapter 2 in the local save data.
 - All statistics and unlocks remain on the player's computer; no account, network connection, or server is required.
 - This is persistence infrastructure only: chapter 2 is marked unlocked, but its playable level and story content have not yet been implemented.
+
+
+### Chapter 2 prototype: The Nameless City
+
+- Added a chapter-selection screen. Chapter 2 becomes selectable after defeating the First Guardian in Chapter 1.
+- Chapter 2 now has its own low-poly abandoned-city street, building blocks, directional lighting, four pursuing wardens, and three collectible memory fragments.
+- The player must recover all three memories and reach the memory gate at the end of the road.
+- Completing the chapter grants 150 V-Credits and unlocks Chapter 3 in save data. Chapter 3 itself is not implemented yet.
+- The chapter uses the same first-person movement, weapons, blood-fuel pickups, overdrive, and parry mechanics.
