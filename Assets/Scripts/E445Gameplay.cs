@@ -908,6 +908,8 @@ public class E445Gameplay : MonoBehaviour
         marker.transform.position = new Vector3(playerRoot.position.x, 0.12f, nextCheckpointZ);
         marker.transform.localScale = new Vector3(1.35f, 0.12f, 1.35f);
         SetColor(marker, new Color(0.12f, 0.72f, 0.86f));
+        Collider markerCollider = marker.GetComponent<Collider>();
+        if (markerCollider != null) Destroy(markerCollider);
         checkpointMarker = marker.transform;
     }
 
@@ -1403,7 +1405,7 @@ public class E445Gameplay : MonoBehaviour
 
         if (paused)
         {
-            GUI.Box(new Rect(Screen.width / 2 - 170, Screen.height / 2 - 90, 340, 180), "");
+            GUI.Box(new Rect(Screen.width / 2 - 170, Screen.height / 2 - 145, 340, 290), "");
             GUI.Label(new Rect(Screen.width / 2 - 150, Screen.height / 2 - 70, 300, 45), "بازی متوقف شد", titleStyle);
             if (GUI.Button(new Rect(Screen.width / 2 - 110, Screen.height / 2 - 8, 220, 38), "ادامه"))
                 TogglePause();
@@ -1414,7 +1416,7 @@ public class E445Gameplay : MonoBehaviour
         }
         if (victory || gameOver)
         {
-            GUI.Box(new Rect(Screen.width / 2 - 220, Screen.height / 2 - 100, 440, 200), "");
+            GUI.Box(new Rect(Screen.width / 2 - 220, Screen.height / 2 - 125, 440, 250), "");
             GUI.Label(new Rect(Screen.width / 2 - 200, Screen.height / 2 - 75, 400, 55), victory ? "پیروزی" : "شکست", titleStyle);
             GUI.Label(new Rect(Screen.width / 2 - 200, Screen.height / 2 - 15, 400, 35), victory ? "فصل با موفقیت تمام شد" : "برای تلاش دوباره فصل را شروع کن", hudStyle);
             if (gameOver && respawnsRemaining > 0 && GUI.Button(new Rect(Screen.width / 2 - 170, Screen.height / 2 + 28, 160, 40), "ادامه از ایستگاه"))
