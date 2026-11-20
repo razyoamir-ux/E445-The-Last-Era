@@ -27,6 +27,7 @@ public class E445Gameplay : MonoBehaviour
     private GUIStyle hudStyle, subtitleStyle, titleStyle;
     private float elapsed;
     private int bossPhase = 1;
+    private bool bossRewardGranted;
 
     public static void Begin()
     {
@@ -174,7 +175,7 @@ public class E445Gameplay : MonoBehaviour
             {
                 if (boss != null && (hit.transform == boss || hit.transform.IsChildOf(boss)))
                 {
-                    bossHealth -= bossPhase == 1 ? 34f : 25f;
+                    bossHealth -= (bossPhase == 1 ? 34f : 25f) * E445Progression.DamageMultiplier;
                     ShowSubtitle("E445: این زره... ترک برداشت!", 2.2f);
                     if (bossHealth <= 0) Win();
                 }
@@ -235,7 +236,8 @@ public class E445Gameplay : MonoBehaviour
     private void Win()
     {
         victory = true;
-        objective = "نگهبان نخستین شکست خورد";
+        if (!bossRewardGranted) { E445Progression.AddCredits(250); bossRewardGranted = true; }
+        objective = "نگهبان نخستین شکست خورد | پاداش: 250 V-Credits";
         ShowSubtitle("E445: من انتخاب کردم... نه فرمانی که برایم نوشته بودند.", 8f);
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
@@ -276,7 +278,7 @@ public class E445Gameplay : MonoBehaviour
             subtitleStyle = new GUIStyle(GUI.skin.box) { fontSize = 19, alignment = TextAnchor.MiddleCenter, wordWrap = true, normal = { textColor = Color.white, background = MakeTexture(new Color(0.015f, 0.025f, 0.05f, 0.88f)) } };
             titleStyle = new GUIStyle(GUI.skin.label) { fontSize = 34, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, normal = { textColor = new Color(0.35f, 0.82f, 1f) } };
         }
-        GUI.Label(new Rect(22, 18, 280, 30), "E445  |  " + Mathf.CeilToInt(playerHealth) + " HP", hudStyle);
+        GUI.Label(new Rect(22, 18, 350, 30), "E445  |  " + Mathf.CeilToInt(playerHealth) + " HP  |  " + E445Progression.Credits + " V", hudStyle);
         GUI.Label(new Rect(22, 50, 440, 28), objective, hudStyle);
         GUI.Label(new Rect(Screen.width - 300, 18, 270, 28), "نگهبان نخستین", hudStyle);
         GUI.Box(new Rect(Screen.width - 300, 52, 260, 18), "");
