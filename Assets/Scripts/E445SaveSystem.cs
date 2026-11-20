@@ -37,6 +37,19 @@ public static class E445SaveSystem
     public static int ChapterSevenCompletions { get { return Mathf.Max(0, PlayerPrefs.GetInt(ChapterSevenCompletionsKey, 0)); } }
     public static int ChapterEightCompletions { get { return Mathf.Max(0, PlayerPrefs.GetInt(ChapterEightCompletionsKey, 0)); } }
     public static int StoryChoice { get { return Mathf.Clamp(PlayerPrefs.GetInt(StoryChoiceKey, 0), 0, 2); } }
+    public static int TotalEchoCaches
+    {
+        get
+        {
+            int total = 0;
+            for (int chapter = 1; chapter <= 8; chapter++)
+            {
+                int mask = GetEchoCacheMask(chapter);
+                for (int i = 0; i < 3; i++) if ((mask & (1 << i)) != 0) total++;
+            }
+            return total;
+        }
+    }
 
     public static int GetEchoCacheMask(int chapter)
     {
