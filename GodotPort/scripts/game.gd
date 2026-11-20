@@ -457,14 +457,18 @@ func _setup_lighting() -> void:
     environment.background_mode = Environment.BG_COLOR
     environment.background_color = Color(0.012, 0.018, 0.03)
     environment.ambient_light_color = Color(0.48, 0.53, 0.62)
-    environment.ambient_light_energy = 0.85
+    environment.ambient_light_energy = 0.9
+    environment.fog_enabled = true
+    environment.fog_color = Color(0.025, 0.045, 0.075)
+    environment.fog_depth_begin = 24.0
+    environment.fog_depth_end = 78.0
     world.environment = environment
     add_child(world)
     var sun = DirectionalLight.new()
     sun.rotation_degrees = Vector3(-48, -32, 0)
     sun.light_color = Color(0.62, 0.72, 0.9)
     sun.light_energy = 0.72
-    sun.shadow_enabled = false
+    sun.shadow_enabled = int(settings.get("quality", 0)) >= 2
     add_child(sun)
 
 func _spawn_cover(pos: Vector3, size: Vector3, color: Color) -> void:
@@ -503,7 +507,8 @@ func _build_floor() -> void:
     floor_body.add_child(mesh_instance)
     floor_body.translation.y = -0.5
     add_child(floor_body)
-    for i in range(24):
+    var pillar_count = 10 if int(settings.get("quality", 0)) == 0 else 18
+    for i in range(pillar_count):
         var pillar = MeshInstance.new()
         var pm = CubeMesh.new()
         pm.size = Vector3(1.3, rand_range(2.5, 7.0), 1.3)
@@ -573,15 +578,19 @@ func _build_chapter() -> void:
     _spawn_pickup(Vector3(0, 0.65, 12), "ammo", 0)
 
 func _make_label_3d(text_value: String, pos: Vector3, color: Color) -> MeshInstance:
-    var label_mesh = MeshInstance.new()
-    var cube = CubeMesh.new()
-    cube.size = Vector3(0.1, 0.1, 0.1)
-    label_mesh.mesh = cube
-    label_mesh.translation = pos
-    var mat = SpatialMaterial.new()
-    mat.albedo_color = color
-    label_mesh.set_surface_material(0, mat)
-    return label_mesh
+    # Godot 3 has no built-in 3D text node; use a deliberate illuminated chapter sign.
+    var sign = MeshInstance.new()
+    var panel_mesh = CubeMesh.new()
+    panel_mesh.size = Vector3(8.0, 2.4, 0.22)
+    sign.mesh = panel_mesh
+    sign.translation = pos
+    var material = SpatialMaterial.new()
+    material.albedo_color = Color(0.018, 0.035, 0.06)
+    material.emission_enabled = true
+    material.emission = color * 0.22
+    material.roughness = 0.72
+    sign.set_surface_material(0, material)
+    return sign
 
 func _spawn_enemies(count: int) -> void:
     for i in range(count):
