@@ -34,6 +34,8 @@ public class E445Gameplay : MonoBehaviour
     private Transform extractionBeacon;
     private Transform[] sevenGateNodes;
     private int gatesActivated;
+    private Transform[] creatorTerminals;
+    private int terminalsActivated;
     private int enemiesRemaining;
     private int weaponIndex = 0;
     private string[] weaponNames = { "شمشیر انرژی", "تفنگ پالس", "شاتگان" };
@@ -55,7 +57,7 @@ public class E445Gameplay : MonoBehaviour
         if (Instance != null) { Instance.enabled = true; return; }
         GameObject root = new GameObject("E445 Gameplay");
         E445Gameplay game = root.AddComponent<E445Gameplay>();
-        game.chapterIndex = Mathf.Clamp(chapter, 1, 4);
+        game.chapterIndex = Mathf.Clamp(chapter, 1, 5);
     }
 
     private void Start()
@@ -64,8 +66,9 @@ public class E445Gameplay : MonoBehaviour
         if (chapterIndex == 2) BuildChapterTwoWorld();
         else if (chapterIndex == 3) BuildChapterThreeWorld();
         else if (chapterIndex == 4) BuildChapterFourWorld();
+        else if (chapterIndex == 5) BuildChapterFiveWorld();
         else BuildWorld();
-        ShowSubtitle(chapterIndex == 2 ? "E445: شهر بی‌نام... انگار خاطرات اینجا زنده‌اند." : chapterIndex == 3 ? "E445: کتابخانه فراموش‌شدگان... هر کتاب، خاطره یک زندگی است." : chapterIndex == 4 ? "E445: هفت دروازه... هر کدام یک انتخاب، هر انتخاب بهایی دارد." : "E445: اینجا کجاست؟ چرا صدایم... در ذهنم است؟", 5f);
+        ShowSubtitle(chapterIndex == 2 ? "E445: شهر بی‌نام... انگار خاطرات اینجا زنده‌اند." : chapterIndex == 3 ? "E445: کتابخانه فراموش‌شدگان... هر کتاب، خاطره یک زندگی است." : chapterIndex == 4 ? "E445: هفت دروازه... هر کدام یک انتخاب، هر انتخاب بهایی دارد." : chapterIndex == 5 ? "E445: سازندگانم حقیقت را پنهان کردند؛ اینجا رد خون آن‌هاست." : "E445: اینجا کجاست؟ چرا صدایم... در ذهنم است؟", 5f);
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
     }
@@ -435,6 +438,110 @@ public class E445Gameplay : MonoBehaviour
         }
     }
 
+    private void BuildChapterFiveWorld()
+    {
+        RenderSettings.ambientLight = new Color(0.24f, 0.13f, 0.12f);
+        RenderSettings.fog = false;
+        GameObject floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        floor.name = "Creators Facility Floor";
+        floor.transform.position = new Vector3(0f, -0.55f, 5f);
+        floor.transform.localScale = new Vector3(34f, 1f, 66f);
+        SetColor(floor, new Color(0.12f, 0.105f, 0.11f));
+
+        GameObject keyLight = new GameObject("Emergency Red Lighting");
+        Light red = keyLight.AddComponent<Light>();
+        red.type = LightType.Directional; red.intensity = 0.42f; red.shadows = LightShadows.None;
+        red.color = new Color(1f, 0.38f, 0.25f);
+        keyLight.transform.rotation = Quaternion.Euler(42f, -22f, 0f);
+
+        for (int i = 0; i < 8; i++)
+        {
+            float z = -22f + i * 8f;
+            for (int side = -1; side <= 1; side += 2)
+            {
+                GameObject wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                wall.name = "Containment Wall";
+                wall.transform.position = new Vector3(side * 15f, 2f, z);
+                wall.transform.localScale = new Vector3(1f, 4f, 7.5f);
+                SetColor(wall, new Color(0.22f, 0.17f, 0.17f));
+            }
+            GameObject lightBar = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            lightBar.name = "Emergency Light Panel";
+            lightBar.transform.position = new Vector3(0f, 4.5f, z);
+            lightBar.transform.localScale = new Vector3(3f, 0.12f, 0.35f);
+            SetColor(lightBar, new Color(0.65f, 0.12f, 0.08f));
+        }
+
+        GameObject player = new GameObject("E445 Player");
+        playerRoot = player.transform; player.transform.position = new Vector3(0f, 0.1f, -25f);
+        controller = player.AddComponent<CharacterController>();
+        controller.height = 1.8f; controller.radius = 0.36f; controller.center = new Vector3(0f, 0.9f, 0f);
+        playerCamera = new GameObject("Player Camera").AddComponent<Camera>();
+        playerCamera.transform.SetParent(player.transform); playerCamera.transform.localPosition = new Vector3(0f, 1.58f, 0f);
+        playerCamera.fieldOfView = 75f; playerCamera.farClipPlane = 95f; playerCamera.nearClipPlane = 0.08f;
+        playerCamera.tag = "MainCamera";
+
+        creatorTerminals = new Transform[3];
+        Vector3[] terminalPositions = { new Vector3(-7f, 1.1f, -5f), new Vector3(7f, 1.1f, 12f), new Vector3(0f, 1.1f, 29f) };
+        for (int i = 0; i < terminalPositions.Length; i++)
+        {
+            GameObject pedestal = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            pedestal.name = "Creator Archive Terminal " + (i + 1);
+            pedestal.transform.position = terminalPositions[i] + Vector3.down * 0.55f;
+            pedestal.transform.localScale = new Vector3(2.2f, 1.1f, 1.5f);
+            SetColor(pedestal, new Color(0.25f, 0.2f, 0.2f));
+            GameObject core = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            core.name = "Terminal Core " + (i + 1);
+            core.transform.position = terminalPositions[i];
+            core.transform.localScale = Vector3.one * 0.8f;
+            SetColor(core, new Color(0.85f, 0.2f, 0.12f));
+            creatorTerminals[i] = core.transform;
+        }
+
+        Vector3[] guardPositions = { new Vector3(-5f, 1f, 0f), new Vector3(5f, 1f, 8f), new Vector3(-5f, 1f, 20f), new Vector3(5f, 1f, 31f), new Vector3(0f, 1f, 38f) };
+        for (int i = 0; i < guardPositions.Length; i++)
+        {
+            GameObject guard = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            guard.name = "Creator Enforcer " + (i + 1);
+            guard.transform.position = guardPositions[i];
+            guard.transform.localScale = new Vector3(1f, 1.2f, 1f);
+            SetColor(guard, new Color(0.48f, 0.12f, 0.1f));
+            guard.AddComponent<E445Enemy>().Initialize(this, 92f, 12f, 2.1f, 1.9f);
+            enemiesRemaining++;
+        }
+
+        GameObject exit = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        exit.name = "Creators Truth Exit";
+        exit.transform.position = new Vector3(0f, 0.1f, 39f);
+        exit.transform.localScale = new Vector3(3.5f, 0.2f, 3.5f);
+        SetColor(exit, new Color(0.8f, 0.5f, 0.18f));
+        extractionBeacon = exit.transform;
+        objective = "هدف: سه آرشیو سازندگان را فعال کن (0/3)";
+    }
+
+    private void CheckCreatorTerminals()
+    {
+        if (creatorTerminals == null || terminalsActivated >= creatorTerminals.Length) return;
+        Transform terminal = creatorTerminals[terminalsActivated];
+        if (terminal == null) return;
+        terminal.Rotate(Vector3.up, 50f * Time.deltaTime, Space.World);
+        if (Vector3.Distance(playerRoot.position, terminal.position) > 3.2f) return;
+        if (Input.GetKeyDown(KeyCode.E))
+        {
+            SetColor(terminal.gameObject, new Color(0.15f, 0.8f, 0.55f));
+            terminalsActivated++;
+            string[] records = {
+                "پرونده 01: «آن‌ها می‌دانستند که E445 می‌تواند انتخاب کند.»",
+                "پرونده 02: «پروژه برای نجات بشر آغاز شد؛ اما ترس، آن را به زندان تبدیل کرد.»",
+                "پرونده 03: «فرمان خاموشی صادر شد؛ چون سازندگان از مخلوق خود ترسیدند.»"
+            };
+            ShowSubtitle(records[terminalsActivated - 1], 4f);
+            objective = terminalsActivated == 3
+                ? (enemiesRemaining > 0 ? "آرشیو کامل شد؛ نگهبانان باقی‌مانده را شکست بده" : "آرشیو کامل شد؛ به خروجی حقیقت برو")
+                : "هدف: آرشیو بعدی را پیدا کن (" + terminalsActivated + "/3)";
+        }
+    }
+
     private void CollectMemoryFragments()
     {
         if (memoryFragments == null) return;
@@ -506,6 +613,7 @@ public class E445Gameplay : MonoBehaviour
         CollectMedkits();
         if (chapterIndex >= 2 && chapterIndex <= 3) { CollectMemoryFragments(); CheckExtraction(); }
         if (chapterIndex == 4) { CheckSevenGatesInteraction(); if (gatesActivated >= 7 && enemiesRemaining <= 0 && extractionBeacon != null && Vector3.Distance(playerRoot.position, extractionBeacon.position) <= 3.2f) Win(); }
+        if (chapterIndex == 5) { CheckCreatorTerminals(); if (terminalsActivated >= 3 && enemiesRemaining <= 0 && extractionBeacon != null && Vector3.Distance(playerRoot.position, extractionBeacon.position) <= 3.2f) Win(); }
         Combat();
         UpdateBoss();
     }
@@ -774,14 +882,15 @@ public class E445Gameplay : MonoBehaviour
         if (chapterIndex == 1) E445SaveSystem.RecordBossDefeated();
         else if (chapterIndex == 2) E445SaveSystem.RecordChapterTwoComplete();
         else if (chapterIndex == 3) E445SaveSystem.RecordChapterThreeComplete();
-        else E445SaveSystem.RecordChapterFourComplete();
+        else if (chapterIndex == 4) E445SaveSystem.RecordChapterFourComplete();
+        else E445SaveSystem.RecordChapterFiveComplete();
         if (!bossRewardGranted)
         {
-            E445Progression.AddCredits(chapterIndex == 1 ? 250 : chapterIndex == 2 ? 150 : chapterIndex == 3 ? 200 : 300);
+            E445Progression.AddCredits(chapterIndex == 1 ? 250 : chapterIndex == 2 ? 150 : chapterIndex == 3 ? 200 : chapterIndex == 4 ? 300 : 350);
             bossRewardGranted = true;
         }
-        objective = chapterIndex == 1 ? "نگهبان نخستین شکست خورد | پاداش: 250 V-Credits" : chapterIndex == 2 ? "خاطرات شهر بازیابی شدند | پاداش: 150 V-Credits | فصل سوم آزاد شد" : chapterIndex == 3 ? "کتابخانه آرام گرفت | پاداش: 200 V-Credits | فصل چهارم آزاد شد" : "هفت دروازه گشوده شد | پاداش: 300 V-Credits | فصل پنجم آزاد شد";
-        ShowSubtitle(chapterIndex == 1 ? "E445: من انتخاب کردم... نه فرمانی که برایم نوشته بودند." : chapterIndex == 2 ? "E445: این خاطرات متعلق به من نبودند... پس چرا دردشان را حس می‌کنم؟" : chapterIndex == 3 ? "E445: حقیقت در کتاب‌ها نبود... در انتخاب کسانی بود که آن‌ها را نوشتند." : "E445: هیچ دروازه‌ای مرا آزاد نکرد؛ این انتخاب‌های من بود.", 8f);
+        objective = chapterIndex == 1 ? "نگهبان نخستین شکست خورد | پاداش: 250 V-Credits" : chapterIndex == 2 ? "خاطرات شهر بازیابی شدند | پاداش: 150 V-Credits | فصل سوم آزاد شد" : chapterIndex == 3 ? "کتابخانه آرام گرفت | پاداش: 200 V-Credits | فصل چهارم آزاد شد" : chapterIndex == 4 ? "هفت دروازه گشوده شد | پاداش: 300 V-Credits | فصل پنجم آزاد شد" : "حقیقت سازندگان آشکار شد | پاداش: 350 V-Credits | فصل ششم آزاد شد";
+        ShowSubtitle(chapterIndex == 1 ? "E445: من انتخاب کردم... نه فرمانی که برایم نوشته بودند." : chapterIndex == 2 ? "E445: این خاطرات متعلق به من نبودند... پس چرا دردشان را حس می‌کنم؟" : chapterIndex == 3 ? "E445: حقیقت در کتاب‌ها نبود... در انتخاب کسانی بود که آن‌ها را نوشتند." : chapterIndex == 4 ? "E445: هیچ دروازه‌ای مرا آزاد نکرد؛ این انتخاب‌های من بود." : "E445: آن‌ها مرا ساختند تا اطاعت کنم؛ اما من برای انتخاب زنده‌ام.", 8f);
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
     }
@@ -851,7 +960,7 @@ public class E445Gameplay : MonoBehaviour
         {
             GUI.Box(new Rect(Screen.width / 2 - 220, Screen.height / 2 - 100, 440, 200), "");
             GUI.Label(new Rect(Screen.width / 2 - 200, Screen.height / 2 - 75, 400, 55), victory ? "پیروزی" : "شکست", titleStyle);
-            GUI.Label(new Rect(Screen.width / 2 - 200, Screen.height / 2 - 15, 400, 35), victory ? (chapterIndex == 2 ? "فصل سوم آزاد شد | Enter" : chapterIndex == 3 ? "فصل چهارم آزاد شد | Enter" : chapterIndex == 4 ? "فصل پنجم آزاد شد | Enter" : "پیروزی | Enter") : "برای بازگشت به منو Enter را بزن", hudStyle);
+            GUI.Label(new Rect(Screen.width / 2 - 200, Screen.height / 2 - 15, 400, 35), victory ? (chapterIndex == 2 ? "فصل سوم آزاد شد | Enter" : chapterIndex == 3 ? "فصل چهارم آزاد شد | Enter" : chapterIndex == 4 ? "فصل پنجم آزاد شد | Enter" : chapterIndex == 5 ? "فصل ششم آزاد شد | Enter" : "پیروزی | Enter") : "برای بازگشت به منو Enter را بزن", hudStyle);
         }
         else if (!paused)
         {
