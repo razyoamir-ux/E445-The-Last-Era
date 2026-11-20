@@ -20,6 +20,7 @@ public class E445Enemy : MonoBehaviour
     private bool enraged;
     private bool rangedWindup;
     private bool echoTrial;
+    private int archetype;
     private Renderer bodyRenderer;
     private Color baseColor;
     private bool initialized;
@@ -27,19 +28,30 @@ public class E445Enemy : MonoBehaviour
     public float CurrentHealth { get { return Mathf.Max(0f, health); } }
     public float MaximumHealth { get { return Mathf.Max(1f, maximumHealth); } }
 
-    public void Initialize(E445Gameplay owner, float hp, float hitDamage, float range, float interval, bool isElite = false, bool isEchoTrial = false)
+    public void Initialize(E445Gameplay owner, float hp, float hitDamage, float range, float interval, bool isElite = false, bool isEchoTrial = false, int enemyArchetype = 0)
     {
         game = owner;
-        health = Mathf.Max(1f, hp * E445Settings.EnemyHealthMultiplier);
+        archetype = Mathf.Clamp(enemyArchetype, 0, 2);
+        float healthScale = archetype == 1 ? 0.78f : (archetype == 2 ? 1.55f : 1f);
+        float damageScale = archetype == 1 ? 0.88f : (archetype == 2 ? 1.32f : 1f);
+        health = Mathf.Max(1f, hp * E445Settings.EnemyHealthMultiplier * healthScale);
         maximumHealth = health;
-        damage = hitDamage * E445Settings.EnemyDamageMultiplier;
-        attackRange = range;
-        attackInterval = interval;
+        damage = hitDamage * E445Settings.EnemyDamageMultiplier * damageScale;
+        attackRange = range * (archetype == 2 ? 1.2f : 1f);
+        attackInterval = interval * (archetype == 1 ? 0.78f : (archetype == 2 ? 1.32f : 1f));
         elite = isElite;
         echoTrial = isEchoTrial;
         attackTimer = Random.Range(0.45f, 1.15f);
         bodyRenderer = GetComponent<Renderer>();
-        if (bodyRenderer != null) baseColor = bodyRenderer.material.color;
+        if (bodyRenderer != null)
+        {
+            baseColor = bodyRenderer.material.color;
+            if (!elite && archetype == 1) baseColor = Color.Lerp(baseColor, new Color(0.22f, 0.85f, 0.78f), 0.3f);
+            if (!elite && archetype == 2) baseColor = Color.Lerp(baseColor, new Color(0.85f, 0.34f, 0.18f), 0.32f);
+            bodyRenderer.material.color = baseColor;
+        }
+        if (!elite && archetype == 1) transform.localScale *= 0.82f;
+        if (!elite && archetype == 2) transform.localScale *= 1.24f;
         initialized = true;
     }
 
@@ -72,7 +84,8 @@ public class E445Enemy : MonoBehaviour
         Vector3 toPlayer = player.position - transform.position;
         toPlayer.y = 0f;
         float distance = toPlayer.magnitude;
-        float moveSpeed = elite ? (enraged ? 2.8f : 2.15f) : (enraged ? 2.1f : 1.65f);
+        float normalSpeed = archetype == 1 ? 2.65f : (archetype == 2 ? 1.15f : 1.65f);
+        float moveSpeed = elite ? (enraged ? 2.8f : 2.15f) : (enraged ? normalSpeed * 1.22f : normalSpeed);
         float engagementRange = elite ? 9f : attackRange;
         if (distance > engagementRange)
         {
