@@ -1161,6 +1161,7 @@ public class E445Gameplay : MonoBehaviour
         verticalVelocity = 0f;
         parryWindowTimer = 0f;
         bloodOverdriveTimer = 0f;
+        dashTimer = 0f;
         if (controller != null)
         {
             controller.enabled = false;
@@ -1242,12 +1243,19 @@ public class E445Gameplay : MonoBehaviour
             else
             {
                 bloodFuel -= DashFuelCost;
-                Vector3 dash = move.sqrMagnitude > 0.1f ? move : playerRoot.forward;
-                controller.Move(dash.normalized * 6.5f);
-                if (E445Audio.Instance != null) E445Audio.Instance.PlayDash();
+                dashDirection = move.sqrMagnitude > 0.1f ? move.normalized : playerRoot.forward;
+                dashTimer = 0.22f;
                 dashCooldown = 1.0f;
-                ShowSubtitle("سوخت خون مصرف شد: جهش تقویت‌شده!", 1.1f);
+                if (E445Audio.Instance != null) E445Audio.Instance.PlayDash();
+                ShowSubtitle("جهش خونی! در این لحظه از آسیب فرار می‌کنی.", 1.1f);
             }
+        }
+
+        if (dashTimer > 0f)
+        {
+            dashTimer = Mathf.Max(0f, dashTimer - Time.deltaTime);
+            controller.Move((dashDirection * 16.5f + Vector3.up * verticalVelocity) * Time.deltaTime);
+            return;
         }
         controller.Move((move * speed + Vector3.up * verticalVelocity) * Time.deltaTime);
     }
@@ -1552,6 +1560,11 @@ public class E445Gameplay : MonoBehaviour
     public void DamagePlayer(float amount, string line, bool bossSource = false, E445Enemy attacker = null)
     {
         if (gameOver || victory) return;
+        if (dashTimer > 0f)
+        {
+            ShowSubtitle("با جهش خونی از ضربه عبور کردی.", 0.8f);
+            return;
+        }
         if (parryWindowTimer > 0f)
         {
             parryWindowTimer = 0f;
