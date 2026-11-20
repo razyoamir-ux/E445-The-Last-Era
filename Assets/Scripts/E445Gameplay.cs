@@ -72,7 +72,7 @@ public class E445Gameplay : MonoBehaviour
         Instance = this;
     }
 
-    public static void Begin(int chapter = 1)
+    public bool IsCombatFrozen { get { return paused || victory || gameOver; } }\n\n    public static void Begin(int chapter = 1)
     {
         // Starting another chapter always creates a fresh world and fresh state.
         if (Instance != null)
@@ -1072,10 +1072,29 @@ public class E445Gameplay : MonoBehaviour
         if (flat.sqrMagnitude > 0.01f)
             boss.rotation = Quaternion.Slerp(boss.rotation, Quaternion.LookRotation(flat), Time.deltaTime * 2.4f);
 
-        if (distance > 2.5f && distance <= 12f && bossAttackCooldown <= 0f)
+        if (bossWindupTimer > 0f)
+        {
+            bossWindupTimer -= Time.deltaTime;
+            if (boss != null)
+            {
+                Renderer bossRenderer = boss.GetComponent<Renderer>();
+                if (bossRenderer != null) bossRenderer.material.color = Mathf.FloorToInt(Time.time * 8f) % 2 == 0
+                    ? new Color(1f, 0.18f, 0.08f) : new Color(0.38f, 0.08f, 0.11f);
+            }
+            if (bossWindupTimer <= 0f)
+            {
+                Renderer bossRenderer = boss.GetComponent<Renderer>();
+                if (bossRenderer != null) bossRenderer.material.color = new Color(0.38f, 0.08f, 0.11f);
+                bool ranged = distance > 2.5f;
+                float hit = ranged ? (bossPhase == 2 ? 16f : 10f) : (bossPhase == 2 ? 18f : 12f);
+                DamagePlayer(hit, "موج حمله نگهبان نخستین به تو برخورد کرد!", true);
+            }
+        }
+        else if (distance > 2.5f && distance <= 12f && bossAttackCooldown <= 0f)
         {
             bossAttackCooldown = bossPhase == 2 ? 2.4f : 3.2f;
-            DamagePlayer(bossPhase == 2 ? 16f : 10f, bossPhase == 2 ? "نگهبان نخستین موج ویرانگر انرژی را رها کرد!" : "نگهبان نخستین: «از موج انرژی من بگریز!»", true);
+            bossWindupTimer = bossPhase == 2 ? 0.72f : 0.9f;
+            ShowSubtitle("نگهبان انرژی جمع می‌کند؛ جاخالی بده یا آماده دفع شو!", 1.2f);
         }
         else if (distance > 2.5f)
         {
@@ -1085,7 +1104,8 @@ public class E445Gameplay : MonoBehaviour
         else if (bossAttackCooldown <= 0f)
         {
             bossAttackCooldown = bossPhase == 2 ? 1.15f : 1.65f;
-            DamagePlayer(bossPhase == 2 ? 18f : 12f, bossPhase == 2 ? "نگهبان نخستین: «پایان... نزدیک است!»" : "نگهبان نخستین: «زانو بزن، ماشین!»", true);
+            bossWindupTimer = 0.62f;
+            ShowSubtitle("نگهبان برای ضربه نزدیک آماده می‌شود؛ زمان‌بندی دفاع مهم است!", 1.1f);
         }
 
         if (bossHealth <= 130f && bossPhase == 1)
@@ -1295,7 +1315,7 @@ public class E445Gameplay : MonoBehaviour
             subtitleStyle = new GUIStyle(GUI.skin.box) { fontSize = 19, alignment = TextAnchor.MiddleCenter, wordWrap = true, normal = { textColor = Color.white, background = MakeTexture(new Color(0.015f, 0.025f, 0.05f, 0.88f)) } };
             titleStyle = new GUIStyle(GUI.skin.label) { fontSize = 34, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, normal = { textColor = new Color(0.35f, 0.82f, 1f) } };
         }
-        GUI.Label(new Rect(22, 18, 420, 30), "E445  |  " + Mathf.CeilToInt(playerHealth) + " HP  |  " + E445Progression.Credits + " V", hudStyle);
+        GUI.Label(new Rect(22, 18, 520, 30), "E445  |  " + Mathf.CeilToInt(playerHealth) + " HP  |  " + E445Progression.Credits + " V  |  سختی: " + E445Settings.DifficultyName, hudStyle);
         GUI.Label(new Rect(22, 110, 320, 26), "سوخت خونی: " + Mathf.RoundToInt(bloodFuel) + "/100  |  جاخالی: 20  |  فوران: " + (bloodOverdriveTimer > 0f ? Mathf.CeilToInt(bloodOverdriveTimer) + "s" : "F"), hudStyle);
         GUI.Label(new Rect(22, 50, 540, 28), objective, hudStyle);
         string ammoText = weaponIndex == 1 ? " | مهمات: " + pulseAmmo + "/" + pulseReserve : weaponIndex == 2 ? " | مهمات: " + shotgunAmmo + "/" + shotgunReserve : " | بی‌نهایت";
@@ -1326,7 +1346,9 @@ public class E445Gameplay : MonoBehaviour
         {
             GUI.Box(new Rect(Screen.width / 2 - 220, Screen.height / 2 - 100, 440, 200), "");
             GUI.Label(new Rect(Screen.width / 2 - 200, Screen.height / 2 - 75, 400, 55), victory ? "پیروزی" : "شکست", titleStyle);
-            GUI.Label(new Rect(Screen.width / 2 - 200, Screen.height / 2 - 15, 400, 35), victory ? (chapterIndex == 2 ? "فصل سوم آزاد شد | Enter" : chapterIndex == 3 ? "فصل چهارم آزاد شد | Enter" : chapterIndex == 4 ? "فصل پنجم آزاد شد | Enter" : chapterIndex == 5 ? "فصل ششم آزاد شد | Enter" : chapterIndex == 6 ? "فصل هفتم آزاد شد | Enter" : "پیروزی | Enter") : "برای بازگشت به منو Enter را بزن", hudStyle);
+            GUI.Label(new Rect(Screen.width / 2 - 200, Screen.height / 2 - 15, 400, 35), victory ? "فصل با موفقیت تمام شد" : "برای تلاش دوباره فصل را شروع کن", hudStyle);
+            if (GUI.Button(new Rect(Screen.width / 2 - 170, Screen.height / 2 + 32, 160, 40), "تکرار فصل")) RestartChapter();
+            if (GUI.Button(new Rect(Screen.width / 2 + 10, Screen.height / 2 + 32, 160, 40), "بازگشت به منو")) ReturnToMenu();
         }
         else if (!paused)
         {
