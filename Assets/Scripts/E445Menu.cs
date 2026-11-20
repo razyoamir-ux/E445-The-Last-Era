@@ -57,7 +57,7 @@ public class E445Menu : MonoBehaviour
         }
         else if (page == Page.Chapters)
         {
-            GUI.Box(new Rect(x, y, w, 300), "فصل‌های داستان");
+            GUI.Box(new Rect(x, y, w, 370), "فصل‌های داستان");
             GUI.Label(new Rect(x + 22, y + 42, w - 44, 30), "فصل‌های آزادشده: " + E445SaveSystem.UnlockedChapter + " از 8", label);
             GUI.Label(new Rect(x + 22, y + 76, w - 44, 28), "نگهبان‌ها: " + E445SaveSystem.SentinelKills + " | خاطرات: " + E445SaveSystem.MemoryFragments, small);
             if (GUI.Button(new Rect(x + 24, y + 112, w - 48, 42), "فصل اول: صدای بیداری")) { started = true; E445Gameplay.Begin(1); }
