@@ -29,6 +29,8 @@ public class E445Gameplay : MonoBehaviour
     private int bossPhase = 1;
     private bool bossRewardGranted;
     private int enemiesRemaining;
+    private int weaponIndex = 0;
+    private string[] weaponNames = { "شمشیر انرژی", "تفنگ پالس", "شاتگان" };
 
     public static void Begin()
     {
@@ -182,18 +184,27 @@ public class E445Gameplay : MonoBehaviour
 
     private void Combat()
     {
+        if (Input.GetKeyDown(KeyCode.Alpha1)) weaponIndex = 0;
+        if (Input.GetKeyDown(KeyCode.Alpha2)) weaponIndex = 1;
+        if (Input.GetKeyDown(KeyCode.Alpha3)) weaponIndex = 2;
         if (Input.GetMouseButtonDown(0) && attackCooldown <= 0f)
         {
-            attackCooldown = 0.48f;
+            float range = weaponIndex == 0 ? 3.2f : (weaponIndex == 1 ? 24f : 8f);
+            float damage = weaponIndex == 0 ? 45f : (weaponIndex == 1 ? 19f : 72f);
+            attackCooldown = weaponIndex == 0 ? 0.48f : (weaponIndex == 1 ? 0.22f : 0.9f);
             RaycastHit hit;
-            if (Physics.Raycast(playerCamera.transform.position, playerCamera.transform.forward, out hit, 3.2f))
+            if (Physics.Raycast(playerCamera.transform.position, playerCamera.transform.forward, out hit, range))
             {
                 E445Enemy target = hit.transform.GetComponent<E445Enemy>();
-                if (target != null) target.TakeDamage(45f * E445Progression.DamageMultiplier);
+                if (target != null)
+                {
+                    target.TakeDamage(damage * E445Progression.DamageMultiplier);
+                    ShowSubtitle(weaponNames[weaponIndex] + ": هدف مورد اصابت قرار گرفت.", 1.1f);
+                }
                 else if (boss != null && (hit.transform == boss || hit.transform.IsChildOf(boss)))
                 {
-                    bossHealth -= (bossPhase == 1 ? 34f : 25f) * E445Progression.DamageMultiplier;
-                    ShowSubtitle("E445: این زره... ترک برداشت!", 2.2f);
+                    bossHealth -= damage * (bossPhase == 1 ? 1f : 0.78f) * E445Progression.DamageMultiplier;
+                    ShowSubtitle(weaponNames[weaponIndex] + ": زره نگهبان آسیب دید!", 1.4f);
                     if (bossHealth <= 0) Win();
                 }
             }
@@ -208,6 +219,15 @@ public class E445Gameplay : MonoBehaviour
                 {
                     bossAttackCooldown = Mathf.Max(bossAttackCooldown, 0.7f);
                     ShowSubtitle("دفع ضربه! فرصت ضدحمله فراهم شد.", 1.8f);
+                }
+                else
+                {
+                    E445Enemy target = hit.transform.GetComponent<E445Enemy>();
+                    if (target != null)
+                    {
+                        target.TakeDamage(12f * E445Progression.DamageMultiplier);
+                        ShowSubtitle("دفع و ضدحمله!", 1.2f);
+                    }
                 }
             }
         }
@@ -312,7 +332,9 @@ public class E445Gameplay : MonoBehaviour
             titleStyle = new GUIStyle(GUI.skin.label) { fontSize = 34, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, normal = { textColor = new Color(0.35f, 0.82f, 1f) } };
         }
         GUI.Label(new Rect(22, 18, 350, 30), "E445  |  " + Mathf.CeilToInt(playerHealth) + " HP  |  " + E445Progression.Credits + " V", hudStyle);
-        GUI.Label(new Rect(22, 50, 440, 28), objective, hudStyle);
+        GUI.Label(new Rect(22, 50, 540, 28), objective, hudStyle);
+        GUI.Label(new Rect(22, 82, 300, 26), "سلاح: " + weaponNames[weaponIndex] + " [1/2/3]", hudStyle);
+        GUI.Label(new Rect(Screen.width / 2 - 5, Screen.height / 2 - 10, 12, 20), "+", hudStyle);
         GUI.Label(new Rect(Screen.width - 300, 18, 270, 28), "نگهبان نخستین", hudStyle);
         GUI.Box(new Rect(Screen.width - 300, 52, 260, 18), "");
         GUI.color = new Color(0.75f, 0.08f, 0.12f);
@@ -337,7 +359,7 @@ public class E445Gameplay : MonoBehaviour
         }
         else if (!paused)
         {
-            GUI.Label(new Rect(Screen.width - 350, Screen.height - 34, 330, 24), "WASD حرکت | Space پرش | Q جاخالی | کلیک چپ ضربه | Esc مکث", hudStyle);
+            GUI.Label(new Rect(Screen.width - 350, Screen.height - 34, 330, 24), "WASD حرکت | Space پرش | Q جاخالی | 1-3 سلاح | کلیک چپ حمله | راست دفع | Esc مکث", hudStyle);
         }
     }
 
