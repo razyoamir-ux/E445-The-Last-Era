@@ -1616,11 +1616,12 @@ public class E445Gameplay : MonoBehaviour
         if (playerHealth <= 0f) Lose();
     }
 
-    public void OnSentinelKilled(Vector3 dropPosition)
+    public void OnSentinelKilled(Vector3 dropPosition, bool bossKill = false)
     {
         enemiesRemaining = Mathf.Max(0, enemiesRemaining - 1);
         E445Progression.AddCredits(35);
         E445SaveSystem.RecordSentinelDefeated();
+        if (bossKill) E445SaveSystem.RecordBossDefeated();
         GameObject blood = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         blood.name = "Blood Fuel Essence";
         blood.transform.position = dropPosition + Vector3.up * 0.45f;
