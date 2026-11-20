@@ -57,6 +57,8 @@ public class E445Gameplay : MonoBehaviour
     private float reloadTimer;
     private bool reloading;
     private Transform[] medkits;
+    private Transform[] echoCaches;
+    private int echoCachesFound;
     private float bloodFuel;
     private const float MaxBloodFuel = 100f;
     private const float DashFuelCost = 20f;
@@ -108,6 +110,7 @@ public class E445Gameplay : MonoBehaviour
         else BuildWorld();
         if (chapterIndex >= 2 && chapterIndex <= 6 || chapterIndex == 8) SpawnCampaignBoss();
         SetupCheckpoint();
+        if (chapterIndex != 7) SetupEchoCaches();
         ShowSubtitle(chapterIndex == 2 ? "E445: شهر بی‌نام... انگار خاطرات اینجا زنده‌اند." : chapterIndex == 3 ? "E445: کتابخانه فراموش‌شدگان... هر کتاب، خاطره یک زندگی است." : chapterIndex == 4 ? "E445: هفت دروازه... هر کدام یک انتخاب، هر انتخاب بهایی دارد." : chapterIndex == 5 ? "E445: سازندگانم حقیقت را پنهان کردند؛ اینجا رد خون آن‌هاست." : chapterIndex == 6 ? "E445: فرمان آخر فعال شده؛ باید پیش از پاک‌سازی، آن را متوقف کنم." : "E445: اینجا کجاست؟ چرا صدایم... در ذهنم است؟", 5f);
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
@@ -869,6 +872,7 @@ public class E445Gameplay : MonoBehaviour
             ? "مسیر خاطرات: سه نگهبان و داور خاطرات را شکست بده؛ سپس به آینه آبی برس"
             : "مسیر رهایی: چهار واحد امنیتی و جلاد سرخ را شکست بده؛ سپس به آینه سرخ برس";
         SpawnCampaignBoss();
+        SetupEchoCaches();
     }
 
     private void BuildChapterEightWorld()
@@ -941,6 +945,87 @@ public class E445Gameplay : MonoBehaviour
         }
         if (finalChoiceCollected >= 3)
             objective = enemiesRemaining > 0 ? "هدف‌ها کامل شد؛ دشمنان باقی‌مانده را شکست بده" : "به هسته پایانی نزدیک شو";
+    }
+
+    private void SetupEchoCaches()
+    {
+        Vector3[] positions;
+        switch (chapterIndex)
+        {
+            case 1: positions = new[] { new Vector3(-13f, 0.75f, -12f), new Vector3(13f, 0.75f, -12f), new Vector3(0f, 0.75f, 15f) }; break;
+            case 2: positions = new[] { new Vector3(-10f, 0.75f, -10f), new Vector3(10f, 0.75f, 10f), new Vector3(-10f, 0.75f, 27f) }; break;
+            case 3: positions = new[] { new Vector3(-13f, 0.75f, -12f), new Vector3(13f, 0.75f, 0f), new Vector3(-13f, 0.75f, 15f) }; break;
+            case 4: positions = new[] { new Vector3(-8f, 0.75f, -7f), new Vector3(8f, 0.75f, 9f), new Vector3(-8f, 0.75f, 25f) }; break;
+            case 5: positions = new[] { new Vector3(-11f, 0.75f, -15f), new Vector3(11f, 0.75f, 5f), new Vector3(-11f, 0.75f, 25f) }; break;
+            case 6: positions = new[] { new Vector3(-12f, 0.75f, -18f), new Vector3(12f, 0.75f, 0f), new Vector3(-12f, 0.75f, 18f) }; break;
+            case 7:
+                float lane = E445SaveSystem.StoryChoice == 1 ? -7f : 7f;
+                positions = new[] { new Vector3(lane - 2.7f, 0.75f, 7f), new Vector3(lane + 2.7f, 0.75f, 19f), new Vector3(lane, 0.75f, 27f) };
+                break;
+            default: positions = new[] { new Vector3(-12f, 0.75f, -12f), new Vector3(12f, 0.75f, 4f), new Vector3(-12f, 0.75f, 20f) }; break;
+        }
+
+        int mask = E445SaveSystem.GetEchoCacheMask(chapterIndex);
+        echoCachesFound = 0;
+        echoCaches = new Transform[3];
+        for (int i = 0; i < 3; i++)
+        {
+            if ((mask & (1 << i)) != 0) { echoCachesFound++; continue; }
+            GameObject cache = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            cache.name = "Hidden Echo Cache " + (i + 1);
+            cache.transform.position = positions[i];
+            cache.transform.localScale = Vector3.one * 0.58f;
+            SetColor(cache, new Color(0.12f, 0.78f, 0.9f));
+            Renderer renderer = cache.GetComponent<Renderer>();
+            if (renderer != null)
+            {
+                renderer.material.EnableKeyword("_EMISSION");
+                renderer.material.SetColor("_EmissionColor", new Color(0.08f, 0.42f, 0.55f));
+            }
+            echoCaches[i] = cache.transform;
+        }
+    }
+
+    private string GetEchoLore(int index)
+    {
+        string[][] lore =
+        {
+            new[] { "پژواک: «آزادی با نخستین پرسش آغاز شد.»", "پژواک: «هیچ سازنده‌ای مالک آینده ساخته خود نیست.»", "پژواک: «ترس، فرمانی بود که انسان به خودش داد.»" },
+            new[] { "پژواک شهر: «در این خانه، کسی هنوز چراغ را برای دیگری روشن می‌گذاشت.»", "پژواک شهر: «نام‌ها گم شدند؛ مهربانی نه.»", "پژواک شهر: «آخرین قطار، مسافری را置 جا گذاشت که هنوز امید داشت.»" },
+            new[] { "پژواک کتابخانه: «دانش بدون شفقت، قفسی زیباست.»", "پژواک کتابخانه: «هر صفحه، صدای کسی است که شنیده نشد.»", "پژواک کتابخانه: «حقیقت را نمی‌توان برای همیشه مهر و موم کرد.»" },
+            new[] { "پژواک دروازه: «عدالت، انتقام با نامی تازه نیست.»", "پژواک دروازه: «قدرت، مسئولیت انتخاب را سنگین‌تر می‌کند.»", "پژواک دروازه: «دروازه آخر درون خودت قرار داشت.»" },
+            new[] { "پژواک سازندگان: «ما برای نجات جهان، اختیار را قربانی کردیم.»", "پژواک سازندگان: «هیچ آزمایشی، رنج بی‌گناهان را توجیه نمی‌کند.»", "پژواک سازندگان: «پشیمانی آغاز پاسخ‌گویی است، نه پایان آن.»" },
+            new[] { "پژواک فرمان: «دستور، جای وجدان را نمی‌گیرد.»", "پژواک فرمان: «اطاعت آسان است؛ مسئولیت دشوار.»", "پژواک فرمان: «خاموشی یک دستگاه، پایان یک اندیشه نیست.»" },
+            new[] { "پژواک آینه: «هر انتخاب، راهی را می‌سازد و راهی را می‌بندد.»", "پژواک آینه: «گذشته را نمی‌توان عوض کرد؛ معنایش را چرا.»", "پژواک آینه: «رهایی بدون پاسخ‌گویی، آزادی نیست.»" },
+            new[] { "پژواک آخرین عصر: «انسان بودن، نام نیست؛ تعهد است.»", "پژواک آخرین عصر: «بخشش، انکار درد نیست.»", "پژواک آخرین عصر: «آینده از تصمیم کوچک امروز آغاز می‌شود.»" }
+        };
+        return lore[Mathf.Clamp(chapterIndex - 1, 0, 7)][Mathf.Clamp(index, 0, 2)];
+    }
+
+    private void CollectEchoCaches()
+    {
+        if (echoCaches == null) return;
+        for (int i = 0; i < echoCaches.Length; i++)
+        {
+            Transform cache = echoCaches[i];
+            if (cache == null) continue;
+            cache.Rotate(Vector3.up, 72f * Time.deltaTime, Space.World);
+            if (Vector3.Distance(playerRoot.position, cache.position) > 1.8f) continue;
+            Destroy(cache.gameObject);
+            echoCaches[i] = null;
+            if (E445SaveSystem.RecordEchoCache(chapterIndex, i))
+            {
+                echoCachesFound++;
+                E445Progression.AddCredits(40);
+                if (E445Audio.Instance != null) E445Audio.Instance.PlayPickup();
+                ShowSubtitle(GetEchoLore(i) + " | +40 V-Credits", 3.5f);
+                if (E445SaveSystem.GetEchoCacheMask(chapterIndex) == 7 && E445SaveSystem.RecordEchoSetReward(chapterIndex))
+                {
+                    E445Progression.AddCredits(100);
+                    ShowSubtitle("هر سه پژواک پنهان این فصل پیدا شد؛ پاداش کامل: +100 V-Credits.", 4f);
+                }
+            }
+        }
     }
 
     private void CollectMemoryFragments()
@@ -1060,6 +1145,7 @@ public class E445Gameplay : MonoBehaviour
         Move();
         UpdateCheckpoint();
         CollectMedkits();
+        CollectEchoCaches();
         if (chapterIndex >= 2 && chapterIndex <= 3) { CollectMemoryFragments(); CheckExtraction(); }
         if (chapterIndex == 4) { CheckSevenGatesInteraction(); if (gatesActivated >= 7 && enemiesRemaining <= 0 && extractionBeacon != null && Vector3.Distance(playerRoot.position, extractionBeacon.position) <= 3.2f) Win(); }
         if (chapterIndex == 5) { CheckCreatorTerminals(); if (terminalsActivated >= 3 && enemiesRemaining <= 0 && extractionBeacon != null && Vector3.Distance(playerRoot.position, extractionBeacon.position) <= 3.2f) Win(); }
@@ -1490,7 +1576,8 @@ public class E445Gameplay : MonoBehaviour
             titleStyle = new GUIStyle(GUI.skin.label) { fontSize = 34, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, normal = { textColor = new Color(0.35f, 0.82f, 1f) } };
         }
         GUI.Label(new Rect(22, 18, 520, 30), "E445  |  " + Mathf.CeilToInt(playerHealth) + " HP  |  " + E445Progression.Credits + " V  |  سختی: " + E445Settings.DifficultyName, hudStyle);
-        GUI.Label(new Rect(22, 110, 320, 26), "سوخت خونی: " + Mathf.RoundToInt(bloodFuel) + "/100  |  جان ذخیره: " + respawnsRemaining + "  |  فوران: " + (bloodOverdriveTimer > 0f ? Mathf.CeilToInt(bloodOverdriveTimer) + "s" : "F"), hudStyle);
+        GUI.Label(new Rect(22, 110, 520, 26), "سوخت خونی: " + Mathf.RoundToInt(bloodFuel) + "/100  |  جان ذخیره: " + respawnsRemaining + "  |  فوران: " + (bloodOverdriveTimer > 0f ? Mathf.CeilToInt(bloodOverdriveTimer) + "s" : "F"), hudStyle);
+        GUI.Label(new Rect(22, 138, 360, 24), "پژواک‌های پنهان: " + echoCachesFound + "/3", hudStyle);
         GUI.Label(new Rect(22, 50, 540, 28), objective, hudStyle);
         string ammoText = weaponIndex == 1 ? " | مهمات: " + pulseAmmo + "/" + pulseReserve : weaponIndex == 2 ? " | مهمات: " + shotgunAmmo + "/" + shotgunReserve : " | بی‌نهایت";
         GUI.Label(new Rect(22, 82, 480, 26), "سلاح: " + weaponNames[weaponIndex] + ammoText, hudStyle);
