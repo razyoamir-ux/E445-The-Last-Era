@@ -371,11 +371,21 @@ public class E445Gameplay : MonoBehaviour
         for (int i = 0; i < 7; i++)
         {
             float z = -14f + i * 8f;
-            GameObject arch = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            arch.name = "Gate " + (i + 1) + " Arch";
-            arch.transform.position = new Vector3(0f, 2.5f, z);
-            arch.transform.localScale = new Vector3(9f, 5f, 0.45f);
-            SetColor(arch, new Color(0.22f, 0.17f, 0.2f));
+            GameObject leftPost = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            leftPost.name = "Gate " + (i + 1) + " Left Pillar";
+            leftPost.transform.position = new Vector3(-4.2f, 2.2f, z);
+            leftPost.transform.localScale = new Vector3(0.65f, 4.4f, 0.65f);
+            SetColor(leftPost, new Color(0.22f, 0.17f, 0.2f));
+            GameObject rightPost = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            rightPost.name = "Gate " + (i + 1) + " Right Pillar";
+            rightPost.transform.position = new Vector3(4.2f, 2.2f, z);
+            rightPost.transform.localScale = new Vector3(0.65f, 4.4f, 0.65f);
+            SetColor(rightPost, new Color(0.22f, 0.17f, 0.2f));
+            GameObject lintel = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            lintel.name = "Gate " + (i + 1) + " Crown";
+            lintel.transform.position = new Vector3(0f, 4.35f, z);
+            lintel.transform.localScale = new Vector3(9f, 0.65f, 0.65f);
+            SetColor(lintel, new Color(0.22f, 0.17f, 0.2f));
             GameObject node = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             node.name = "Gate " + (i + 1) + " Seal";
             node.transform.position = new Vector3(0f, 1.4f, z - 1.4f);
@@ -845,7 +855,7 @@ public class E445Gameplay : MonoBehaviour
         }
         else if (!paused)
         {
-            GUI.Label(new Rect(Screen.width - 350, Screen.height - 34, 330, 24), "WASD حرکت | Space پرش | Q جاخالی | F فوران خونی | 1-3 سلاح | R بارگذاری | کلیک چپ حمله | راست دفع لحظه‌ای | Esc مکث", hudStyle);
+            GUI.Label(new Rect(Screen.width - 350, Screen.height - 34, 330, 24), "WASD حرکت | Space پرش | Q جاخالی | F فوران خونی | 1-3 سلاح | R بارگذاری | کلیک چپ حمله | راست دفع لحظه‌ای | E فعال‌سازی مُهر | Esc مکث", hudStyle);
         }
     }
 
