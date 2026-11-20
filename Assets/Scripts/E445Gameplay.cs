@@ -43,6 +43,7 @@ public class E445Gameplay : MonoBehaviour
     private float nextCheckpointZ;
     private int respawnsRemaining = 2;
     private bool checkpointReached;
+    private bool resumeCheckpoint;
     private Transform[] sevenGateNodes;
     private int gatesActivated;
     private Transform[] creatorTerminals;
@@ -93,7 +94,7 @@ public class E445Gameplay : MonoBehaviour
 
     public bool IsCombatFrozen { get { return paused || victory || gameOver; } }
 
-    public static void Begin(int chapter = 1)
+    public static void Begin(int chapter = 1, bool resume = false)
     {
         // Starting another chapter always creates a fresh world and fresh state.
         if (Instance != null)
@@ -103,9 +104,17 @@ public class E445Gameplay : MonoBehaviour
             Destroy(previous.gameObject);
         }
         Time.timeScale = 1f;
+        int selectedChapter = Mathf.Clamp(chapter, 1, 8);
+        E445SaveSystem.SetCurrentChapter(selectedChapter);
+        if (!resume)
+        {
+            E445SaveSystem.ClearCheckpoint(selectedChapter);
+            if (selectedChapter == 7) E445SaveSystem.ClearStoryChoice();
+        }
         GameObject root = new GameObject("E445 Gameplay");
         E445Gameplay game = root.AddComponent<E445Gameplay>();
-        game.chapterIndex = Mathf.Clamp(chapter, 1, 8);
+        game.chapterIndex = selectedChapter;
+        game.resumeCheckpoint = resume;
     }
 
     private void Start()
@@ -116,7 +125,18 @@ public class E445Gameplay : MonoBehaviour
         else if (chapterIndex == 4) BuildChapterFourWorld();
         else if (chapterIndex == 5) BuildChapterFiveWorld();
         else if (chapterIndex == 6) BuildChapterSixWorld();
-        else if (chapterIndex == 7) BuildChapterSevenWorld();
+        else if (chapterIndex == 7)
+        {
+            BuildChapterSevenWorld();
+            if (resumeCheckpoint && E445SaveSystem.StoryChoice > 0)
+            {
+                chapterSevenPathChosen = true;
+                if (chapterSevenChoices != null)
+                    for (int i = 0; i < chapterSevenChoices.Length; i++)
+                        if (chapterSevenChoices[i] != null) Destroy(chapterSevenChoices[i].gameObject);
+                BuildChapterSevenRoute(E445SaveSystem.StoryChoice);
+            }
+        }
         else if (chapterIndex == 8) BuildChapterEightWorld();
         else BuildWorld();
         if (chapterIndex >= 2 && chapterIndex <= 6 || chapterIndex == 8) SpawnCampaignBoss();
@@ -1131,8 +1151,23 @@ public class E445Gameplay : MonoBehaviour
     private void SetupCheckpoint()
     {
         if (playerRoot == null) return;
-        checkpointPosition = playerRoot.position;
-        nextCheckpointZ = playerRoot.position.z + 16f;
+        Vector3 startPosition = playerRoot.position;
+        Vector3 savedPosition;
+        if (resumeCheckpoint && E445SaveSystem.TryLoadCheckpoint(chapterIndex, out savedPosition))
+        {
+            playerRoot.position = savedPosition;
+            checkpointPosition = savedPosition;
+            checkpointReached = savedPosition.z > startPosition.z + 0.5f;
+        }
+        else
+        {
+            checkpointPosition = startPosition;
+            checkpointReached = false;
+            E445SaveSystem.SaveCheckpoint(chapterIndex, checkpointPosition);
+        }
+
+        nextCheckpointZ = checkpointPosition.z + 16f;
+        if (checkpointReached) return;
         GameObject marker = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
         marker.name = "E445 Midpoint Checkpoint";
         marker.transform.position = new Vector3(playerRoot.position.x, 0.12f, nextCheckpointZ);
@@ -1148,6 +1183,7 @@ public class E445Gameplay : MonoBehaviour
         if (checkpointReached || playerRoot == null || playerRoot.position.z < nextCheckpointZ) return;
         checkpointReached = true;
         checkpointPosition = new Vector3(playerRoot.position.x, 0.1f, nextCheckpointZ);
+        E445SaveSystem.SaveCheckpoint(chapterIndex, checkpointPosition);
         if (checkpointMarker != null) Destroy(checkpointMarker.gameObject);
         checkpointMarker = null;
         ShowSubtitle("ایستگاه ذخیره فعال شد؛ در صورت شکست می‌توانی از این نقطه ادامه بدهی.", 3.2f);
@@ -1698,6 +1734,8 @@ public class E445Gameplay : MonoBehaviour
         else if (chapterIndex == 6) E445SaveSystem.RecordChapterSixComplete();
         else if (chapterIndex == 7) E445SaveSystem.RecordChapterSevenComplete();
         else E445SaveSystem.RecordChapterEightComplete();
+        E445SaveSystem.ClearCheckpoint(chapterIndex);
+        E445SaveSystem.SetCurrentChapter(chapterIndex < 8 ? chapterIndex + 1 : 8);
         if (!bossRewardGranted)
         {
             E445Progression.AddCredits(chapterIndex == 1 ? 250 : chapterIndex == 2 ? 150 : chapterIndex == 3 ? 200 : chapterIndex == 4 ? 300 : chapterIndex == 5 ? 350 : chapterIndex == 6 ? 400 : chapterIndex == 7 ? 450 : 500);
