@@ -30,7 +30,7 @@ jobs:
 
       - name: Validate project and scripts
         run: |
-          godot --path GodotPort --editor --quit
+          godot --path GodotPort --editor --quit --verbose
 
       - name: Export Windows x64
         run: |
