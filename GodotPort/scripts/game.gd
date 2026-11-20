@@ -466,6 +466,7 @@ func _confirm_game_camera() -> void:
 
 func _setup_lighting() -> void:
     var world = WorldEnvironment.new()
+    world.name = "WorldEnvironment"
     var environment = Environment.new()
     environment.background_mode = Environment.BG_COLOR
     environment.background_color = Color(0.025, 0.035, 0.055)
