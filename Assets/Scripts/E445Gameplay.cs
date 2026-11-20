@@ -23,6 +23,7 @@ public class E445Gameplay : MonoBehaviour
     private float yaw, pitch;
     private float attackCooldown, dashCooldown, bossAttackCooldown;
     private float subtitleUntil;
+    private float damageFlashTimer;
     private string subtitle = "";
     private string objective = "هدف: نگهبان نخستین را شکست بده";
     private bool gameOver;
@@ -1183,6 +1184,7 @@ public class E445Gameplay : MonoBehaviour
 
         elapsed += Time.deltaTime;
         bloodOverdriveTimer = Mathf.Max(0f, bloodOverdriveTimer - Time.deltaTime);
+        damageFlashTimer = Mathf.Max(0f, damageFlashTimer - Time.deltaTime);
         parryWindowTimer = Mathf.Max(0f, parryWindowTimer - Time.deltaTime);
         if (Input.GetKeyDown(KeyCode.F)) ActivateBloodOverdrive();
         attackCooldown -= Time.deltaTime;
@@ -1491,6 +1493,7 @@ public class E445Gameplay : MonoBehaviour
             shotgunAmmo += amount; shotgunReserve -= amount;
         }
         reloading = false;
+        if (E445Audio.Instance != null) E445Audio.Instance.PlayReload();
         ShowSubtitle("بارگذاری کامل شد.", 1.2f);
     }
 
@@ -1614,6 +1617,8 @@ public class E445Gameplay : MonoBehaviour
             return;
         }
         playerHealth -= amount;
+        damageFlashTimer = 0.22f;
+        if (E445Audio.Instance != null) E445Audio.Instance.PlayDamage();
         ShowSubtitle(line, 1.7f);
         if (playerHealth <= 0f) Lose();
     }
@@ -1855,6 +1860,12 @@ public class E445Gameplay : MonoBehaviour
         string ammoText = weaponIndex == 1 ? " | مهمات: " + pulseAmmo + "/" + pulseReserve : weaponIndex == 2 ? " | مهمات: " + shotgunAmmo + "/" + shotgunReserve : " | بی‌نهایت";
         GUI.Label(new Rect(22, 82, 480, 26), "سلاح: " + weaponNames[weaponIndex] + ammoText, hudStyle);
         GUI.Label(new Rect(Screen.width / 2 - 5, Screen.height / 2 - 10, 12, 20), "+", hudStyle);
+        if (damageFlashTimer > 0f)
+        {
+            GUI.color = new Color(1f, 0.04f, 0.04f, 0.18f * Mathf.Clamp01(damageFlashTimer / 0.22f));
+            GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
+            GUI.color = Color.white;
+        }
         if (chapterIndex == 1 && boss != null)
         {
             GUI.Label(new Rect(Screen.width - 300, 18, 270, 28), "نگهبان نخستین", hudStyle);
