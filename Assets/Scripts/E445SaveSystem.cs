@@ -22,6 +22,7 @@ public static class E445SaveSystem
     private const string StoryChoiceKey = "e445_story_choice";
     private const string EchoMaskPrefix = "e445_echo_mask_";
     private const string EchoRewardPrefix = "e445_echo_reward_";
+    private const string EchoTrialPrefix = "e445_echo_trial_";
     private const string CurrentChapterKey = "e445_current_chapter";
     private const string CheckpointChapterKey = "e445_checkpoint_chapter";
     private const string CheckpointXKey = "e445_checkpoint_x";
@@ -43,6 +44,15 @@ public static class E445SaveSystem
     public static int ChapterSevenCompletions { get { return Mathf.Max(0, PlayerPrefs.GetInt(ChapterSevenCompletionsKey, 0)); } }
     public static int ChapterEightCompletions { get { return Mathf.Max(0, PlayerPrefs.GetInt(ChapterEightCompletionsKey, 0)); } }
     public static int StoryChoice { get { return Mathf.Clamp(PlayerPrefs.GetInt(StoryChoiceKey, 0), 0, 2); } }
+    public static int TotalEchoTrials
+    {
+        get
+        {
+            int total = 0;
+            for (int chapter = 2; chapter <= 8; chapter++) if (IsEchoTrialComplete(chapter)) total++;
+            return total;
+        }
+    }
     public static int TotalEchoCaches
     {
         get
@@ -123,6 +133,19 @@ public static class E445SaveSystem
     {
         if (chapter < 1 || chapter > 8 || HasEchoSetReward(chapter)) return false;
         PlayerPrefs.SetInt(EchoRewardPrefix + chapter, 1);
+        PlayerPrefs.Save();
+        return true;
+    }
+
+    public static bool IsEchoTrialComplete(int chapter)
+    {
+        return PlayerPrefs.GetInt(EchoTrialPrefix + Mathf.Clamp(chapter, 1, 8), 0) == 1;
+    }
+
+    public static bool RecordEchoTrialComplete(int chapter)
+    {
+        if (chapter < 2 || chapter > 8 || IsEchoTrialComplete(chapter)) return false;
+        PlayerPrefs.SetInt(EchoTrialPrefix + chapter, 1);
         PlayerPrefs.Save();
         return true;
     }
