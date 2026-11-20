@@ -53,7 +53,7 @@ public class E445Gameplay : MonoBehaviour
         if (Instance != null) { Instance.enabled = true; return; }
         GameObject root = new GameObject("E445 Gameplay");
         E445Gameplay game = root.AddComponent<E445Gameplay>();
-        game.chapterIndex = Mathf.Clamp(chapter, 1, 2);
+        game.chapterIndex = Mathf.Clamp(chapter, 1, 3);
     }
 
     private void Start()
