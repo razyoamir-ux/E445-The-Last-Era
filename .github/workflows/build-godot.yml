@@ -38,9 +38,27 @@ jobs:
           test -f "$HOME/.local/share/godot/templates/3.6.3.stable/windows_64_release.exe"
           godot --path GodotPort --export "Windows Desktop" "$GITHUB_WORKSPACE/GodotPort/Release/E445.exe"
 
+      - name: Verify Windows package
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s GodotPort/Release/E445.exe
+          test -s GodotPort/Release/E445.pck
+          file GodotPort/Release/E445.exe
+          python3 - <<'PY'
+          from pathlib import Path
+          exe = Path("GodotPort/Release/E445.exe").read_bytes()
+          assert exe[:2] == b"MZ", "Windows executable header is invalid"
+          pck = Path("GodotPort/Release/E445.pck")
+          assert pck.stat().st_size > 1024, "Game data package is unexpectedly small"
+          print("Windows EXE and PCK package checks passed.")
+          PY
+
       - name: Upload game
         uses: actions/upload-artifact@v4
         with:
           name: E445-Godot-Windows-x64
-          path: GodotPort/Release/E445.exe
+          path: |
+            GodotPort/Release/E445.exe
+            GodotPort/Release/E445.pck
           if-no-files-found: error
