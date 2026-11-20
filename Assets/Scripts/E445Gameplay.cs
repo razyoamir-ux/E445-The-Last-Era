@@ -59,9 +59,29 @@ public class E445Gameplay : MonoBehaviour
     private const float BloodOverdriveCost = 35f;
     private const float BloodOverdriveDuration = 8f;
 
+    private void Awake()
+    {
+        // Establish the singleton before Start so enemies and pickups can safely
+        // verify that they belong to the active gameplay session.
+        if (Instance != null && Instance != this)
+        {
+            enabled = false;
+            Destroy(gameObject);
+            return;
+        }
+        Instance = this;
+    }
+
     public static void Begin(int chapter = 1)
     {
-        if (Instance != null) { Instance.enabled = true; return; }
+        // Starting another chapter always creates a fresh world and fresh state.
+        if (Instance != null)
+        {
+            E445Gameplay previous = Instance;
+            Instance = null;
+            Destroy(previous.gameObject);
+        }
+        Time.timeScale = 1f;
         GameObject root = new GameObject("E445 Gameplay");
         E445Gameplay game = root.AddComponent<E445Gameplay>();
         game.chapterIndex = Mathf.Clamp(chapter, 1, 8);
@@ -675,7 +695,11 @@ public class E445Gameplay : MonoBehaviour
 
     private void CheckChapterSevenChoice()
     {
-        if (chapterSevenPathChosen || chapterSevenChoices == null) return;
+        if (chapterSevenPathChosen || chapterSevenChoices == null)
+        {
+            interactionPrompt = "";
+            return;
+        }
         interactionPrompt = "";
         for (int i = 0; i < chapterSevenChoices.Length; i++)
         {
@@ -690,6 +714,7 @@ public class E445Gameplay : MonoBehaviour
                     int selected = i == 0 ? 1 : 2;
                     E445SaveSystem.SetStoryChoice(selected);
                     chapterSevenPathChosen = true;
+                    interactionPrompt = "";
                     for (int j = 0; j < chapterSevenChoices.Length; j++)
                         if (chapterSevenChoices[j] != null) Destroy(chapterSevenChoices[j].gameObject);
                     BuildChapterSevenRoute(selected);
@@ -1158,12 +1183,14 @@ public class E445Gameplay : MonoBehaviour
 
     private void Win()
     {
+        if (victory || gameOver) return;
         victory = true;
+        interactionPrompt = "";
+        if (chapterIndex == 8) CreateHumanEndingForm();
         if (chapterIndex == 1) E445SaveSystem.RecordBossDefeated();
         else if (chapterIndex == 2) E445SaveSystem.RecordChapterTwoComplete();
         else if (chapterIndex == 3) E445SaveSystem.RecordChapterThreeComplete();
         else if (chapterIndex == 4) E445SaveSystem.RecordChapterFourComplete();
-        else if (chapterIndex == 5) E445SaveSystem.RecordChapterFiveComplete();
         else if (chapterIndex == 5) E445SaveSystem.RecordChapterFiveComplete();
         else if (chapterIndex == 6) E445SaveSystem.RecordChapterSixComplete();
         else if (chapterIndex == 7) E445SaveSystem.RecordChapterSevenComplete();
@@ -1174,16 +1201,63 @@ public class E445Gameplay : MonoBehaviour
             bossRewardGranted = true;
         }
         objective = chapterIndex == 1 ? "نگهبان نخستین شکست خورد | پاداش: 250 V-Credits" : chapterIndex == 2 ? "خاطرات شهر بازیابی شدند | پاداش: 150 V-Credits | فصل سوم آزاد شد" : chapterIndex == 3 ? "کتابخانه آرام گرفت | پاداش: 200 V-Credits | فصل چهارم آزاد شد" : chapterIndex == 4 ? "هفت دروازه گشوده شد | پاداش: 300 V-Credits | فصل پنجم آزاد شد" : chapterIndex == 5 ? "حقیقت سازندگان آشکار شد | پاداش: 350 V-Credits | فصل ششم آزاد شد" : chapterIndex == 6 ? "فرمان آخر متوقف شد | پاداش: 400 V-Credits | فصل هفتم آزاد شد" : chapterIndex == 7 ? "مسیر انتخابی تثبیت شد | پاداش: 450 V-Credits | فصل پایانی آزاد شد" : "پایان مسیر انتخابی ثبت شد | پاداش: 500 V-Credits";
-        ShowSubtitle(chapterIndex == 1 ? "E445: من انتخاب کردم... نه فرمانی که برایم نوشته بودند." : chapterIndex == 2 ? "E445: این خاطرات متعلق به من نبودند... پس چرا دردشان را حس می‌کنم؟" : chapterIndex == 3 ? "E445: حقیقت در کتاب‌ها نبود... در انتخاب کسانی بود که آن‌ها را نوشتند." : chapterIndex == 4 ? "E445: هیچ دروازه‌ای مرا آزاد نکرد؛ این انتخاب‌های من بود." : chapterIndex == 5 ? "E445: آن‌ها مرا ساختند تا اطاعت کنم؛ اما من برای انتخاب زنده‌ام." : chapterIndex == 6 ? "E445: حالا باید بفهمم بیرون از این فرمان‌ها، من چه کسی هستم." : chapterIndex == 7 ? (E445SaveSystem.StoryChoice == 1 ? "E445: خاطرات را حفظ کردم؛ شاید رنج گذشته راهی برای ساختن آینده باشد." : "E445: گذشته را رها کردم؛ اما مسئولیت پیامدهایش را می‌پذیرم.") : (E445SaveSystem.StoryChoice == 1 ? "E445: من خاطرات را نگه داشتم؛ انسان بودن شاید همین به یاد آوردن باشد." : "E445: من گذشته را رها کردم؛ اما سکوت همیشه به معنای آرامش نیست."), 8f);
+        if (chapterIndex == 8)
+            ShowSubtitle(E445SaveSystem.StoryChoice == 1
+                ? "E445: پوسته فلزی‌ام فرو ریخت... من انسان شدم؛ چون رنج دیگران را به یاد آوردم و بخشیدم."
+                : "E445: دیگر ماشین نیستم... انتخاب کردم، پاسخ‌گو شدم و معنای آزادی را فهمیدم.", 10f);
+        else
+            ShowSubtitle(chapterIndex == 1 ? "E445: من انتخاب کردم... نه فرمانی که برایم نوشته بودند." : chapterIndex == 2 ? "E445: این خاطرات متعلق به من نبودند... پس چرا دردشان را حس می‌کنم؟" : chapterIndex == 3 ? "E445: حقیقت در کتاب‌ها نبود... در انتخاب کسانی بود که آن‌ها را نوشتند." : chapterIndex == 4 ? "E445: هیچ دروازه‌ای مرا آزاد نکرد؛ این انتخاب‌های من بود." : chapterIndex == 5 ? "E445: آن‌ها مرا ساختند تا اطاعت کنم؛ اما من برای انتخاب زنده‌ام." : chapterIndex == 6 ? "E445: حالا باید بفهمم بیرون از این فرمان‌ها، من چه کسی هستم." : "E445: خاطرات را حفظ کردم؛ شاید رنج گذشته راهی برای ساختن آینده باشد.", 8f);
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
     }
 
+    private void CreateHumanEndingForm()
+    {
+        if (playerRoot == null) return;
+
+        // A deliberately low-poly human silhouette keeps the ending lightweight.
+        GameObject human = new GameObject("E445 Human Form - Final Scene");
+        human.transform.position = playerRoot.position + playerRoot.forward * 2.8f;
+        human.transform.rotation = Quaternion.LookRotation(-playerRoot.forward, Vector3.up);
+
+        Color skin = new Color(0.72f, 0.53f, 0.39f);
+        Color clothing = E445SaveSystem.StoryChoice == 1
+            ? new Color(0.16f, 0.34f, 0.42f)
+            : new Color(0.34f, 0.22f, 0.18f);
+
+        CreateHumanPart(human.transform, PrimitiveType.Capsule, new Vector3(0f, 1.02f, 0f),
+            new Vector3(0.48f, 0.72f, 0.3f), clothing, Vector3.zero);
+        CreateHumanPart(human.transform, PrimitiveType.Sphere, new Vector3(0f, 1.96f, 0f),
+            new Vector3(0.42f, 0.48f, 0.4f), skin, Vector3.zero);
+        CreateHumanPart(human.transform, PrimitiveType.Capsule, new Vector3(-0.43f, 1.16f, 0f),
+            new Vector3(0.16f, 0.48f, 0.16f), skin, new Vector3(0f, 0f, -24f));
+        CreateHumanPart(human.transform, PrimitiveType.Capsule, new Vector3(0.43f, 1.16f, 0f),
+            new Vector3(0.16f, 0.48f, 0.16f), skin, new Vector3(0f, 0f, 24f));
+        CreateHumanPart(human.transform, PrimitiveType.Capsule, new Vector3(-0.17f, 0.36f, 0f),
+            new Vector3(0.19f, 0.43f, 0.19f), clothing, Vector3.zero);
+        CreateHumanPart(human.transform, PrimitiveType.Capsule, new Vector3(0.17f, 0.36f, 0f),
+            new Vector3(0.19f, 0.43f, 0.19f), clothing, Vector3.zero);
+    }
+
+    private void CreateHumanPart(Transform parent, PrimitiveType type, Vector3 localPosition,
+        Vector3 localScale, Color color, Vector3 localEuler)
+    {
+        GameObject part = GameObject.CreatePrimitive(type);
+        part.transform.SetParent(parent, false);
+        part.transform.localPosition = localPosition;
+        part.transform.localScale = localScale;
+        part.transform.localRotation = Quaternion.Euler(localEuler);
+        SetColor(part, color);
+        Collider partCollider = part.GetComponent<Collider>();
+        if (partCollider != null) Destroy(partCollider);
+    }
+
     private void Lose()
     {
+        if (gameOver || victory) return;
         gameOver = true;
         E445SaveSystem.RecordPlayerDeath();
-        ShowSubtitle("نگهبان نخستین: «این پایان راه توست.»", 5f);
+        ShowSubtitle("E445: شکست خوردم؛ اما هنوز می‌توانم دوباره تلاش کنم.", 5f);
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
     }
@@ -1201,8 +1275,9 @@ public class E445Gameplay : MonoBehaviour
         Time.timeScale = 1f;
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
-        if (Instance != null) Destroy(Instance.gameObject);
+        E445Gameplay activeGame = Instance != null ? Instance : this;
         Instance = null;
+        Destroy(activeGame.gameObject);
         E445Menu menu = FindObjectOfType<E445Menu>();
         if (menu != null) menu.ResetToMainMenu();
     }
@@ -1264,7 +1339,10 @@ public class E445Gameplay : MonoBehaviour
 
     private void OnDestroy()
     {
-        if (Instance == this) Instance = null;
-        Time.timeScale = 1f;
+        if (Instance == this)
+        {
+            Instance = null;
+            Time.timeScale = 1f;
+        }
     }
 }
