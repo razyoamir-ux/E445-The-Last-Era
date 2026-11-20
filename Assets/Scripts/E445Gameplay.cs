@@ -240,6 +240,15 @@ public class E445Gameplay : MonoBehaviour
                 color = new Color(0.12f, 0.48f, 0.58f); hp = 340f; damage = 20f;
                 bossName = "فرمانده خاموشی | قلب فرمان";
                 break;
+            case 7:
+                bool preserveRoute = E445SaveSystem.StoryChoice != 2;
+                position = new Vector3(preserveRoute ? -7f : 7f, 1.5f, 33f);
+                shape = preserveRoute ? PrimitiveType.Sphere : PrimitiveType.Cube;
+                color = preserveRoute ? new Color(0.18f, 0.58f, 0.68f) : new Color(0.65f, 0.16f, 0.12f);
+                hp = preserveRoute ? 300f : 350f;
+                damage = preserveRoute ? 18f : 21f;
+                bossName = preserveRoute ? "داور خاطرات | مسیر آبی" : "جلاد سرخ | مسیر رهایی";
+                break;
             default:
                 position = new Vector3(10f, 1.5f, 28f); shape = PrimitiveType.Cube;
                 bool preserve = E445SaveSystem.StoryChoice != 2;
