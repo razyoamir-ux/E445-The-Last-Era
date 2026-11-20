@@ -45,7 +45,7 @@ public class E445Menu : MonoBehaviour
         GUI.Label(new Rect(x, Screen.height * 0.09f, w, 70), "E445", title);
         GUI.Label(new Rect(x, Screen.height * 0.09f + 62, w, 32), "THE LAST ERA  |  آخرین عصر", small);
         GUI.Label(new Rect(x, Screen.height * 0.09f + 94, w, 26), "یک خاطره می‌تواند سرنوشت یک جهان را تغییر دهد", small);
-        float y = Screen.height * 0.36f;
+        float y = Mathf.Max(28f, Mathf.Min(Screen.height * 0.25f, Screen.height - 410f));
         if (page == Page.Main)
         {
             if (MenuButton(x, y, w, "شروع بازی")) { started = true; E445Gameplay.Begin(); }
@@ -57,7 +57,7 @@ public class E445Menu : MonoBehaviour
         }
         else if (page == Page.Chapters)
         {
-            GUI.Box(new Rect(x, y, w, 380), "فصل‌های داستان");
+            GUI.Box(new Rect(x, y, w, 370), "فصل‌های داستان");
             GUI.Label(new Rect(x + 18, y + 38, w - 36, 28), "پیشرفت: " + E445SaveSystem.UnlockedChapter + " از 8", small);
             string[] names = { "۱ | صدای بیداری", "۲ | شهر بی‌نام", "۳ | کتابخانه فراموش‌شدگان", "۴ | هفت دروازه", "۵ | گناه سازندگان", "۶ | فرمان آخر", "۷ | آن سوی آینه", "۸ | آخرین عصر" };
             float colW = (w - 52f) * 0.5f;
@@ -65,7 +65,7 @@ public class E445Menu : MonoBehaviour
             {
                 int chapter = i + 1;
                 float bx = x + 18f + (i % 2) * (colW + 10f);
-                float by = y + 78f + (i / 2) * 58f;
+                float by = y + 72f + (i / 2) * 54f;
                 bool unlocked = E445SaveSystem.UnlockedChapter >= chapter;
                 GUI.enabled = unlocked;
                 if (GUI.Button(new Rect(bx, by, colW, 48), unlocked ? names[i] : "قفل | " + names[i]))
@@ -76,8 +76,8 @@ public class E445Menu : MonoBehaviour
             }
             GUI.enabled = true;
             string route = E445SaveSystem.StoryChoice == 1 ? "مسیر خاطرات" : E445SaveSystem.StoryChoice == 2 ? "مسیر رهایی" : "انتخاب نشده";
-            GUI.Label(new Rect(x + 16, y + 318, w - 32, 22), "مسیر ثبت‌شده: " + route, small);
-            if (MenuButton(x, y + 344, w, "بازگشت")) page = Page.Main;
+            GUI.Label(new Rect(x + 16, y + 292, w - 32, 22), "مسیر ثبت‌شده: " + route, small);
+            if (MenuButton(x, y + 316, w, "بازگشت")) page = Page.Main;
         }
         else if (page == Page.Settings)
         {
