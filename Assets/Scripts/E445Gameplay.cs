@@ -265,7 +265,7 @@ public class E445Gameplay : MonoBehaviour
         if (Instance != null) Destroy(Instance.gameObject);
         Instance = null;
         E445Menu menu = FindObjectOfType<E445Menu>();
-        if (menu != null) menu.enabled = true;
+        if (menu != null) menu.ResetToMainMenu();
     }
 
     private void OnGUI()
