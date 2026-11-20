@@ -47,6 +47,7 @@ var survival_wave = 0
 var difficulty = 1
 var yaw = 0.0
 var pitch = 0.0
+var player_vertical_speed = 0.0
 var attack_cd = 0.0
 var dash_cd = 0.0
 var parry_time = 0.0
@@ -131,11 +132,14 @@ func _physics_process(delta: float) -> void:
         dash_cd = 1.0
         direction = -basis.z
         speed = 15.0
-    var velocity = direction * speed
-    velocity.y = -9.8
     if Input.is_action_just_pressed("jump") and player.is_on_floor():
-        velocity.y = 5.0
+        player_vertical_speed = 5.2
+    player_vertical_speed -= 18.0 * delta
+    var velocity = direction * speed
+    velocity.y = player_vertical_speed
     player.move_and_slide(velocity, Vector3.UP)
+    if player.is_on_floor() and player_vertical_speed < 0.0:
+        player_vertical_speed = -0.5
     if Input.is_action_just_pressed("overdrive") and fuel >= 35:
         fuel -= 35
         overdrive_time = 8.0
@@ -423,6 +427,12 @@ func _create_hud() -> void:
 func _attack() -> void:
     if attack_cd > 0:
         return
+    if weapon == 1 and pulse_ammo <= 0:
+        _subtitle("مهمات تفنگ پالس تمام شده؛ R برای بارگذاری", 1.5)
+        return
+    if weapon == 2 and shotgun_ammo <= 0:
+        _subtitle("مهمات شات‌گان تمام شده؛ R برای بارگذاری", 1.5)
+        return
     attack_cd = 0.28 if weapon == 0 else 0.55
     var from = camera.global_transform.origin
     var to = from - camera.global_transform.basis.z * (3.0 if weapon == 0 else 35.0)
@@ -430,10 +440,11 @@ func _attack() -> void:
     var result = space.intersect_ray(from, to, [player])
     if result and result.collider is E445Enemy:
         var amount = 36.0 if weapon == 0 else (22.0 if weapon == 1 else 55.0)
-        result.collider.take_damage(amount * (1.0 + float(progress.get("weapon_level", 0)) * 0.18))
-        if weapon == 1 and pulse_ammo > 0:
+        var boost = 1.75 if overdrive_time > 0.0 else 1.0
+        result.collider.take_damage(amount * boost * (1.0 + float(progress.get("weapon_level", 0)) * 0.18))
+        if weapon == 1:
             pulse_ammo -= 1
-        elif weapon == 2 and shotgun_ammo > 0:
+        elif weapon == 2:
             shotgun_ammo -= 1
 
 func _reload() -> void:
@@ -474,7 +485,18 @@ func _interact() -> void:
             _save_game()
             return
 
+func enemy_damaged(enemy, amount: float) -> void:
+    if enemy != null and enemy.boss:
+        boss_health = max(0.0, enemy.health)
+        if boss_health > 0.0 and boss_health < boss_max_health * 0.5 and boss_phase == 1:
+            boss_phase = 2
+            enemy.enraged = true
+            enemy.damage *= 1.35
+            enemy.move_speed *= 1.2
+            _subtitle("نگهبان خشمگین شد؛ حملاتش سریع‌تر و مرگبارتر شدند!", 2.5)
+
 func enemy_killed(enemy) -> void:
+    enemies.erase(enemy)
     kills += 1
     credits += 35
     fuel = min(100.0, fuel + 35.0)
@@ -518,7 +540,7 @@ func _save_game() -> void:
     progress["credits"] = credits
     progress["story_choice"] = story_choice
     save_system.save_progress(progress)
-    if player != null:
+    if player != null and is_instance_valid(player):
         save_system.save_checkpoint(chapter, player.translation, health, fuel, weapon,
             pulse_ammo, pulse_reserve, shotgun_ammo, shotgun_reserve)
 
