@@ -36,6 +36,9 @@ public class E445Gameplay : MonoBehaviour
     private float reloadTimer;
     private bool reloading;
     private Transform[] medkits;
+    private float bloodFuel;
+    private const float MaxBloodFuel = 100f;
+    private const float DashFuelCost = 20f;
 
     public static void Begin()
     {
@@ -199,9 +202,18 @@ public class E445Gameplay : MonoBehaviour
 
         if (Input.GetKeyDown(KeyCode.Q) && dashCooldown <= 0f)
         {
-            Vector3 dash = move.sqrMagnitude > 0.1f ? move : playerRoot.forward;
-            controller.Move(dash.normalized * 4.5f);
-            dashCooldown = 1.4f;
+            if (bloodFuel < DashFuelCost)
+            {
+                ShowSubtitle("سوخت خونی کافی نیست! جوهره خون دشمنان را جذب کن.", 1.8f);
+            }
+            else
+            {
+                bloodFuel -= DashFuelCost;
+                Vector3 dash = move.sqrMagnitude > 0.1f ? move : playerRoot.forward;
+                controller.Move(dash.normalized * 6.5f);
+                dashCooldown = 1.0f;
+                ShowSubtitle("سوخت خون مصرف شد: جهش تقویت‌شده!", 1.1f);
+            }
         }
         controller.Move((move * speed + Vector3.up * verticalVelocity) * Time.deltaTime);
     }
@@ -365,12 +377,34 @@ public class E445Gameplay : MonoBehaviour
         if (playerHealth <= 0f) Lose();
     }
 
-    public void OnSentinelKilled()
+    public void OnSentinelKilled(Vector3 dropPosition)
     {
         enemiesRemaining = Mathf.Max(0, enemiesRemaining - 1);
         E445Progression.AddCredits(35);
+        GameObject blood = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        blood.name = "Blood Fuel Essence";
+        blood.transform.position = dropPosition + Vector3.up * 0.45f;
+        blood.transform.localScale = Vector3.one * 0.42f;
+        Renderer renderer = blood.GetComponent<Renderer>();
+        if (renderer != null)
+        {
+            renderer.material = new Material(Shader.Find("Standard"));
+            renderer.material.color = new Color(0.85f, 0.025f, 0.06f);
+            renderer.material.EnableKeyword("_EMISSION");
+            renderer.material.SetColor("_EmissionColor", new Color(0.55f, 0.015f, 0.025f));
+        }
+        Destroy(blood.GetComponent<Collider>());
+        blood.AddComponent<E445BloodCell>().Initialize(this, 35f);
         objective = enemiesRemaining > 0 ? "هدف: نگهبانان باقی‌مانده را شکست بده (" + enemiesRemaining + ")" : "نگهبانان نابود شدند؛ به سراغ نگهبان نخستین برو";
-        ShowSubtitle("نگهبان آرکادیا نابود شد: +35 V-Credits", 2f);
+        ShowSubtitle("نگهبان نابود شد: +35 V-Credits | جوهره خون باقی ماند!", 2.2f);
+    }
+
+    public void CollectBloodFuel(float amount)
+    {
+        float before = bloodFuel;
+        bloodFuel = Mathf.Min(MaxBloodFuel, bloodFuel + amount);
+        int gained = Mathf.RoundToInt(bloodFuel - before);
+        ShowSubtitle(gained > 0 ? "جوهره خون جذب شد: +" + gained + " سوخت خونی" : "مخزن سوخت خونی پر است.", 1.7f);
     }
 
     private void ShowSubtitle(string line, float duration)
@@ -424,7 +458,8 @@ public class E445Gameplay : MonoBehaviour
             subtitleStyle = new GUIStyle(GUI.skin.box) { fontSize = 19, alignment = TextAnchor.MiddleCenter, wordWrap = true, normal = { textColor = Color.white, background = MakeTexture(new Color(0.015f, 0.025f, 0.05f, 0.88f)) } };
             titleStyle = new GUIStyle(GUI.skin.label) { fontSize = 34, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, normal = { textColor = new Color(0.35f, 0.82f, 1f) } };
         }
-        GUI.Label(new Rect(22, 18, 350, 30), "E445  |  " + Mathf.CeilToInt(playerHealth) + " HP  |  " + E445Progression.Credits + " V", hudStyle);
+        GUI.Label(new Rect(22, 18, 420, 30), "E445  |  " + Mathf.CeilToInt(playerHealth) + " HP  |  " + E445Progression.Credits + " V", hudStyle);
+        GUI.Label(new Rect(22, 110, 320, 26), "سوخت خونی: " + Mathf.RoundToInt(bloodFuel) + "/100  |  جاخالی: 20", hudStyle);
         GUI.Label(new Rect(22, 50, 540, 28), objective, hudStyle);
         string ammoText = weaponIndex == 1 ? " | مهمات: " + pulseAmmo + "/" + pulseReserve : weaponIndex == 2 ? " | مهمات: " + shotgunAmmo + "/" + shotgunReserve : " | بی‌نهایت";
         GUI.Label(new Rect(22, 82, 480, 26), "سلاح: " + weaponNames[weaponIndex] + ammoText, hudStyle);
