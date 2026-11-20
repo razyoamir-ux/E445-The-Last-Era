@@ -53,6 +53,7 @@ public class E445Menu : MonoBehaviour
             if (MenuButton(x, y += 58, w, "انتخاب فصل‌ها")) page = Page.Chapters;
             if (MenuButton(x, y += 58, w, "زرادخانه")) page = Page.Armory;
             if (MenuButton(x, y += 58, w, "تنظیمات")) page = Page.Settings;
+            if (MenuButton(x, y += 58, w, "آمار و دستاوردها")) page = Page.Statistics;
             if (MenuButton(x, y += 58, w, "درباره بازی")) page = Page.Credits;
             if (MenuButton(x, y += 58, w, "خروج")) Application.Quit();
         }
