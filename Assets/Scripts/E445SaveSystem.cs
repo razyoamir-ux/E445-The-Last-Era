@@ -28,6 +28,7 @@ public static class E445SaveSystem
     private const string CheckpointXKey = "e445_checkpoint_x";
     private const string CheckpointZKey = "e445_checkpoint_z";
     private const string HasCheckpointKey = "e445_has_checkpoint";
+    private const string SurvivalBestWaveKey = "e445_survival_best_wave";
 
     public static int SentinelKills { get { return Mathf.Max(0, PlayerPrefs.GetInt(SentinelKillsKey, 0)); } }
     public static int BossWins { get { return Mathf.Max(0, PlayerPrefs.GetInt(BossWinsKey, 0)); } }
@@ -35,6 +36,7 @@ public static class E445SaveSystem
     public static int Deaths { get { return Mathf.Max(0, PlayerPrefs.GetInt(DeathsKey, 0)); } }
     public static int UnlockedChapter { get { return Mathf.Clamp(PlayerPrefs.GetInt(UnlockedChapterKey, 1), 1, 8); } }
     public static int CurrentChapter { get { return Mathf.Clamp(PlayerPrefs.GetInt(CurrentChapterKey, 1), 1, 8); } }
+    public static int SurvivalBestWave { get { return Mathf.Clamp(PlayerPrefs.GetInt(SurvivalBestWaveKey, 0), 0, 10); } }
     public static int MemoryFragments { get { return Mathf.Max(0, PlayerPrefs.GetInt(MemoryFragmentsKey, 0)); } }
     public static int ChapterTwoCompletions { get { return Mathf.Max(0, PlayerPrefs.GetInt(ChapterTwoCompletionsKey, 0)); } }
     public static int ChapterThreeCompletions { get { return Mathf.Max(0, PlayerPrefs.GetInt(ChapterThreeCompletionsKey, 0)); } }
@@ -64,6 +66,16 @@ public static class E445SaveSystem
                 for (int i = 0; i < 3; i++) if ((mask & (1 << i)) != 0) total++;
             }
             return total;
+        }
+    }
+
+    public static void RecordSurvivalBestWave(int wave)
+    {
+        int best = Mathf.Clamp(wave, 0, 10);
+        if (best > SurvivalBestWave)
+        {
+            PlayerPrefs.SetInt(SurvivalBestWaveKey, best);
+            PlayerPrefs.Save();
         }
     }
 
