@@ -1371,13 +1371,26 @@ public class E445Gameplay : MonoBehaviour
             enemiesRemaining++;
         }
 
-        objective = "میدان بقا | موج " + survivalWave + "/10 | دشمنان: " + enemiesRemaining;
         if (survivalWave == 5 || survivalWave == 10)
         {
-            ShowSubtitle("موج " + survivalWave + " آغاز شد؛ دشمنان زره سنگین‌تری دارند!", 3f);
+            GameObject champion = GameObject.CreatePrimitive(survivalWave == 5 ? PrimitiveType.Cylinder : PrimitiveType.Sphere);
+            champion.name = survivalWave == 5 ? "Survival Champion | The Breaker" : "Survival Final Champion | The Last Executioner";
+            champion.transform.position = new Vector3(0f, 1.45f, 1f);
+            champion.transform.localScale = new Vector3(1.85f, 2.05f, 1.85f);
+            Color championColor = survivalWave == 5 ? new Color(0.72f, 0.28f, 0.08f) : new Color(0.82f, 0.08f, 0.12f);
+            SetColor(champion, championColor);
+            campaignBoss = champion.transform;
+            champion.AddComponent<E445Enemy>().Initialize(this, 210f + survivalWave * 22f,
+                14f + survivalWave * 0.7f, 2.9f, 2.1f, true);
+            enemiesRemaining++;
+            ShowSubtitle(survivalWave == 5
+                ? "قهرمان موج پنجم وارد میدان شد؛ حمله‌های دوربرد و فاز خشم دارد!"
+                : "آخرین جلاد وارد میدان شد؛ تمام توانت را برای موج دهم نگه دار!", 4f);
             if (E445Audio.Instance != null) E445Audio.Instance.PlayBossArrival();
         }
-        else ShowSubtitle("موج " + survivalWave + " | " + count + " دشمن وارد میدان شدند.", 2.2f);
+        objective = "میدان بقا | موج " + survivalWave + "/10 | دشمنان: " + enemiesRemaining;
+        if (survivalWave != 5 && survivalWave != 10)
+            ShowSubtitle("موج " + survivalWave + " | " + count + " دشمن وارد میدان شدند.", 2.2f);
     }
 
     private void UpdateSurvival()
