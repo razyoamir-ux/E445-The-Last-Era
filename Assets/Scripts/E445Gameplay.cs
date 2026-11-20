@@ -1,4 +1,5 @@
 using UnityEngine;
+using System.Collections;
 using System.Collections.Generic;
 
 /// <summary>
@@ -1612,16 +1613,34 @@ public class E445Gameplay : MonoBehaviour
     {
         if (playerRoot == null) return;
 
-        // A deliberately low-poly human silhouette keeps the ending lightweight.
-        GameObject human = new GameObject("E445 Human Form - Final Scene");
         Vector3 viewForward = playerCamera != null ? playerCamera.transform.forward : playerRoot.forward;
-        Vector3 humanPosition = playerCamera != null
+        Vector3 position = playerCamera != null
             ? playerCamera.transform.position + viewForward * 3f
             : playerRoot.position + viewForward * 3f;
-        humanPosition.y = playerRoot.position.y;
-        human.transform.position = humanPosition;
-        human.transform.rotation = Quaternion.LookRotation(playerRoot.position - humanPosition, Vector3.up);
+        position.y = playerRoot.position.y;
+        Quaternion facing = Quaternion.LookRotation(playerRoot.position - position, Vector3.up);
 
+        GameObject machine = new GameObject("E445 Final Robot Form");
+        machine.transform.position = position;
+        machine.transform.rotation = facing;
+        Color metal = new Color(0.35f, 0.48f, 0.56f);
+        CreateHumanPart(machine.transform, PrimitiveType.Capsule, new Vector3(0f, 1.02f, 0f),
+            new Vector3(0.55f, 0.78f, 0.38f), metal, Vector3.zero);
+        CreateHumanPart(machine.transform, PrimitiveType.Cube, new Vector3(0f, 1.95f, 0f),
+            new Vector3(0.48f, 0.42f, 0.42f), new Color(0.18f, 0.28f, 0.36f), Vector3.zero);
+        CreateHumanPart(machine.transform, PrimitiveType.Capsule, new Vector3(-0.48f, 1.12f, 0f),
+            new Vector3(0.18f, 0.5f, 0.18f), metal, new Vector3(0f, 0f, -18f));
+        CreateHumanPart(machine.transform, PrimitiveType.Capsule, new Vector3(0.48f, 1.12f, 0f),
+            new Vector3(0.18f, 0.5f, 0.18f), metal, new Vector3(0f, 0f, 18f));
+        CreateHumanPart(machine.transform, PrimitiveType.Capsule, new Vector3(-0.18f, 0.38f, 0f),
+            new Vector3(0.2f, 0.45f, 0.2f), metal, Vector3.zero);
+        CreateHumanPart(machine.transform, PrimitiveType.Capsule, new Vector3(0.18f, 0.38f, 0f),
+            new Vector3(0.2f, 0.45f, 0.2f), metal, Vector3.zero);
+
+        GameObject human = new GameObject("E445 Human Form - Final Scene");
+        human.transform.position = position;
+        human.transform.rotation = facing;
+        human.transform.localScale = Vector3.one * 0.04f;
         Color skin = new Color(0.72f, 0.53f, 0.39f);
         Color clothing = E445SaveSystem.StoryChoice == 1
             ? new Color(0.16f, 0.34f, 0.42f)
@@ -1639,6 +1658,25 @@ public class E445Gameplay : MonoBehaviour
             new Vector3(0.19f, 0.43f, 0.19f), clothing, Vector3.zero);
         CreateHumanPart(human.transform, PrimitiveType.Capsule, new Vector3(0.17f, 0.36f, 0f),
             new Vector3(0.19f, 0.43f, 0.19f), clothing, Vector3.zero);
+
+        StartCoroutine(AnimateHumanTransformation(machine.transform, human.transform));
+    }
+
+    private IEnumerator AnimateHumanTransformation(Transform machine, Transform human)
+    {
+        const float duration = 3.2f;
+        float timer = 0f;
+        while (timer < duration)
+        {
+            timer += Time.deltaTime;
+            float t = Mathf.Clamp01(timer / duration);
+            if (machine != null) machine.localScale = Vector3.one * Mathf.Lerp(1f, 0.06f, t);
+            if (human != null) human.localScale = Vector3.one * Mathf.Lerp(0.04f, 1f, t);
+            yield return null;
+        }
+        if (machine != null) Destroy(machine.gameObject);
+        if (human != null) human.localScale = Vector3.one;
+        ShowSubtitle("پوسته ماشین فرو ریخت؛ E445 برای نخستین بار نفس انسان را تجربه می‌کند.", 5f);
     }
 
     private void CreateHumanPart(Transform parent, PrimitiveType type, Vector3 localPosition,
