@@ -39,6 +39,9 @@ public class E445Gameplay : MonoBehaviour
     private float bloodFuel;
     private const float MaxBloodFuel = 100f;
     private const float DashFuelCost = 20f;
+    private float bloodOverdriveTimer;
+    private const float BloodOverdriveCost = 35f;
+    private const float BloodOverdriveDuration = 8f;
 
     public static void Begin()
     {
@@ -161,6 +164,8 @@ public class E445Gameplay : MonoBehaviour
         if (paused) return;
 
         elapsed += Time.deltaTime;
+        bloodOverdriveTimer = Mathf.Max(0f, bloodOverdriveTimer - Time.deltaTime);
+        if (Input.GetKeyDown(KeyCode.F)) ActivateBloodOverdrive();
         attackCooldown -= Time.deltaTime;
         if (reloading)
         {
@@ -195,6 +200,7 @@ public class E445Gameplay : MonoBehaviour
         Vector3 move = playerRoot.right * x + playerRoot.forward * z;
         if (move.sqrMagnitude > 1f) move.Normalize();
         float speed = Input.GetKey(KeyCode.LeftShift) ? 8.2f : 5.2f;
+        if (bloodOverdriveTimer > 0f) speed *= 1.35f;
 
         if (controller.isGrounded && verticalVelocity < 0) verticalVelocity = -2f;
         if (controller.isGrounded && Input.GetKeyDown(KeyCode.Space)) verticalVelocity = 6.2f;
@@ -250,6 +256,7 @@ public class E445Gameplay : MonoBehaviour
         {
             float range = weaponIndex == 0 ? 3.2f : (weaponIndex == 1 ? 24f : 8f);
             float damage = weaponIndex == 0 ? 45f : (weaponIndex == 1 ? 19f : 72f);
+            float bloodPower = bloodOverdriveTimer > 0f ? 1.75f : 1f;
             if (weaponIndex == 1 && pulseAmmo <= 0) { ShowSubtitle("مهمات تفنگ پالس تمام شد؛ R برای بارگذاری", 1.8f); return; }
             if (weaponIndex == 2 && shotgunAmmo <= 0) { ShowSubtitle("فشنگ شاتگان تمام شد؛ R برای بارگذاری", 1.8f); return; }
             if (weaponIndex == 1) pulseAmmo--;
@@ -261,8 +268,8 @@ public class E445Gameplay : MonoBehaviour
                 E445Enemy target = hit.transform.GetComponent<E445Enemy>();
                 if (target != null)
                 {
-                    target.TakeDamage(damage * E445Progression.DamageMultiplier);
-                    ShowSubtitle(weaponNames[weaponIndex] + ": هدف مورد اصابت قرار گرفت.", 1.1f);
+                    target.TakeDamage(damage * E445Progression.DamageMultiplier * bloodPower);
+                    ShowSubtitle(weaponNames[weaponIndex] + (bloodPower > 1f ? ": ضربه تقویت‌شده با خون!" : ": هدف مورد اصابت قرار گرفت."), 1.1f);
                 }
                 else if (boss != null && (hit.transform == boss || hit.transform.IsChildOf(boss)))
                 {
@@ -271,7 +278,7 @@ public class E445Gameplay : MonoBehaviour
                         ShowSubtitle("هسته نگهبان با حضور نگهبانان آرکادیا محافظت می‌شود!", 1.8f);
                         return;
                     }
-                    bossHealth -= damage * (bossPhase == 1 ? 1f : 0.78f) * E445Progression.DamageMultiplier;
+                    bossHealth -= damage * (bossPhase == 1 ? 1f : 0.78f) * E445Progression.DamageMultiplier * bloodPower;
                     ShowSubtitle(weaponNames[weaponIndex] + ": زره نگهبان آسیب دید!", 1.4f);
                     if (bossHealth <= 0) Win();
                 }
@@ -399,6 +406,23 @@ public class E445Gameplay : MonoBehaviour
         ShowSubtitle("نگهبان نابود شد: +35 V-Credits | جوهره خون باقی ماند!", 2.2f);
     }
 
+    private void ActivateBloodOverdrive()
+    {
+        if (bloodOverdriveTimer > 0f)
+        {
+            ShowSubtitle("تقویت خونی هنوز فعال است؛ " + Mathf.CeilToInt(bloodOverdriveTimer) + " ثانیه باقی مانده.", 1.5f);
+            return;
+        }
+        if (bloodFuel < BloodOverdriveCost)
+        {
+            ShowSubtitle("برای فوران خونی به 35 واحد سوخت خونی نیاز داری.", 1.8f);
+            return;
+        }
+        bloodFuel -= BloodOverdriveCost;
+        bloodOverdriveTimer = BloodOverdriveDuration;
+        ShowSubtitle("فوران خونی فعال شد! سرعت و قدرت سلاح‌ها افزایش یافت.", 2.2f);
+    }
+
     public void CollectBloodFuel(float amount)
     {
         float before = bloodFuel;
@@ -459,7 +483,7 @@ public class E445Gameplay : MonoBehaviour
             titleStyle = new GUIStyle(GUI.skin.label) { fontSize = 34, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, normal = { textColor = new Color(0.35f, 0.82f, 1f) } };
         }
         GUI.Label(new Rect(22, 18, 420, 30), "E445  |  " + Mathf.CeilToInt(playerHealth) + " HP  |  " + E445Progression.Credits + " V", hudStyle);
-        GUI.Label(new Rect(22, 110, 320, 26), "سوخت خونی: " + Mathf.RoundToInt(bloodFuel) + "/100  |  جاخالی: 20", hudStyle);
+        GUI.Label(new Rect(22, 110, 320, 26), "سوخت خونی: " + Mathf.RoundToInt(bloodFuel) + "/100  |  جاخالی: 20  |  فوران: " + (bloodOverdriveTimer > 0f ? Mathf.CeilToInt(bloodOverdriveTimer) + "s" : "F"), hudStyle);
         GUI.Label(new Rect(22, 50, 540, 28), objective, hudStyle);
         string ammoText = weaponIndex == 1 ? " | مهمات: " + pulseAmmo + "/" + pulseReserve : weaponIndex == 2 ? " | مهمات: " + shotgunAmmo + "/" + shotgunReserve : " | بی‌نهایت";
         GUI.Label(new Rect(22, 82, 480, 26), "سلاح: " + weaponNames[weaponIndex] + ammoText, hudStyle);
@@ -488,7 +512,7 @@ public class E445Gameplay : MonoBehaviour
         }
         else if (!paused)
         {
-            GUI.Label(new Rect(Screen.width - 350, Screen.height - 34, 330, 24), "WASD حرکت | Space پرش | Q جاخالی | 1-3 سلاح | R بارگذاری | کلیک چپ حمله | راست دفع | Esc مکث", hudStyle);
+            GUI.Label(new Rect(Screen.width - 350, Screen.height - 34, 330, 24), "WASD حرکت | Space پرش | Q جاخالی | F فوران خونی | 1-3 سلاح | R بارگذاری | کلیک چپ حمله | راست دفع | Esc مکث", hudStyle);
         }
     }
 
