@@ -1,0 +1,39 @@
+name: Build E445 Windows Game
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    name: Unity Windows x64 build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check Unity license secret
+        env:
+          UNITY_LICENSE_VALUE: ${{ secrets.UNITY_LICENSE }}
+        run: |
+          if [ -z "$UNITY_LICENSE_VALUE" ]; then
+            echo "::error::Add a Unity Personal/Pro license file as the UNITY_LICENSE repository secret before running this workflow."
+            exit 1
+          fi
+
+      - name: Build E445
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        with:
+          unityVersion: 2020.3.48f1
+          targetPlatform: StandaloneWindows64
+          buildMethod: E445BuildCommand.PerformBuild
+          buildName: E445
+          buildsPath: Build
+
+      - name: Upload Windows game
+        uses: actions/upload-artifact@v4
+        with:
+          name: E445-Windows-x64
+          path: Build/Windows
+          if-no-files-found: error
