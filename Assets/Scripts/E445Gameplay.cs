@@ -51,6 +51,12 @@ public class E445Gameplay : MonoBehaviour
     private string interactionPrompt = "";
     private int enemiesRemaining;
     private int weaponIndex = 0;
+    private Transform weaponViewRoot;
+    private Transform[] weaponModels;
+    private Transform muzzleFlash;
+    private Vector3 weaponBasePosition;
+    private float weaponSwingTimer;
+    private float muzzleFlashTimer;
     private string[] weaponNames = { "شمشیر انرژی", "تفنگ پالس", "شاتگان" };
     private int pulseAmmo = 120, pulseReserve = 360;
     private int shotgunAmmo = 24, shotgunReserve = 72;
@@ -109,6 +115,7 @@ public class E445Gameplay : MonoBehaviour
         else if (chapterIndex == 8) BuildChapterEightWorld();
         else BuildWorld();
         if (chapterIndex >= 2 && chapterIndex <= 6 || chapterIndex == 8) SpawnCampaignBoss();
+        CreateWeaponViewModel();
         SetupCheckpoint();
         if (chapterIndex != 7) SetupEchoCaches();
         ShowSubtitle(chapterIndex == 2 ? "E445: شهر بی‌نام... انگار خاطرات اینجا زنده‌اند." : chapterIndex == 3 ? "E445: کتابخانه فراموش‌شدگان... هر کتاب، خاطره یک زندگی است." : chapterIndex == 4 ? "E445: هفت دروازه... هر کدام یک انتخاب، هر انتخاب بهایی دارد." : chapterIndex == 5 ? "E445: سازندگانم حقیقت را پنهان کردند؛ اینجا رد خون آن‌هاست." : chapterIndex == 6 ? "E445: فرمان آخر فعال شده؛ باید پیش از پاک‌سازی، آن را متوقف کنم." : "E445: اینجا کجاست؟ چرا صدایم... در ذهنم است؟", 5f);
@@ -1154,6 +1161,7 @@ public class E445Gameplay : MonoBehaviour
         if (chapterIndex == 7 && chapterSevenPathChosen && enemiesRemaining <= 0 && extractionBeacon != null && Vector3.Distance(playerRoot.position, extractionBeacon.position) <= 3.2f) Win();
         if (chapterIndex == 8) { CollectFinalChoiceItems(); if (finalChoiceCollected >= 3 && enemiesRemaining <= 0 && extractionBeacon != null && Vector3.Distance(playerRoot.position, extractionBeacon.position) <= 3.2f) Win(); }
         Combat();
+        AnimateWeaponViewModel();
         UpdateBoss();
     }
 
@@ -1200,6 +1208,105 @@ public class E445Gameplay : MonoBehaviour
         controller.Move((move * speed + Vector3.up * verticalVelocity) * Time.deltaTime);
     }
 
+    private void CreateWeaponViewModel()
+    {
+        if (playerCamera == null) return;
+        GameObject root = new GameObject("E445 First Person Weapon View");
+        root.transform.SetParent(playerCamera.transform, false);
+        root.transform.localPosition = new Vector3(0.29f, -0.27f, 0.58f);
+        root.transform.localRotation = Quaternion.identity;
+        weaponViewRoot = root.transform;
+        weaponBasePosition = root.transform.localPosition;
+        weaponModels = new Transform[3];
+
+        GameObject blade = new GameObject("Energy Blade View");
+        blade.transform.SetParent(root.transform, false);
+        AddViewPart(blade.transform, PrimitiveType.Cylinder, new Vector3(0f, -0.02f, 0f),
+            new Vector3(0.055f, 0.42f, 0.055f), new Color(0.15f, 0.82f, 1f), new Vector3(90f, 0f, 0f));
+        AddViewPart(blade.transform, PrimitiveType.Cube, new Vector3(0f, -0.43f, -0.02f),
+            new Vector3(0.28f, 0.055f, 0.08f), new Color(0.42f, 0.48f, 0.56f), Vector3.zero);
+        AddViewPart(blade.transform, PrimitiveType.Cylinder, new Vector3(0f, -0.57f, 0f),
+            new Vector3(0.07f, 0.14f, 0.07f), new Color(0.18f, 0.2f, 0.24f), Vector3.zero);
+        weaponModels[0] = blade.transform;
+
+        GameObject rifle = new GameObject("Pulse Rifle View");
+        rifle.transform.SetParent(root.transform, false);
+        AddViewPart(rifle.transform, PrimitiveType.Cube, new Vector3(0f, -0.18f, 0f),
+            new Vector3(0.2f, 0.22f, 0.58f), new Color(0.16f, 0.22f, 0.3f), Vector3.zero);
+        AddViewPart(rifle.transform, PrimitiveType.Cylinder, new Vector3(0f, -0.14f, 0.42f),
+            new Vector3(0.055f, 0.31f, 0.055f), new Color(0.12f, 0.68f, 0.82f), new Vector3(90f, 0f, 0f));
+        AddViewPart(rifle.transform, PrimitiveType.Cube, new Vector3(0f, -0.36f, -0.18f),
+            new Vector3(0.14f, 0.3f, 0.18f), new Color(0.12f, 0.15f, 0.2f), new Vector3(-12f, 0f, 0f));
+        AddViewPart(rifle.transform, PrimitiveType.Cube, new Vector3(0f, -0.015f, 0.03f),
+            new Vector3(0.12f, 0.07f, 0.18f), new Color(0.08f, 0.78f, 0.92f), Vector3.zero);
+        weaponModels[1] = rifle.transform;
+
+        GameObject shotgun = new GameObject("Heavy Shotgun View");
+        shotgun.transform.SetParent(root.transform, false);
+        AddViewPart(shotgun.transform, PrimitiveType.Cube, new Vector3(0f, -0.2f, -0.02f),
+            new Vector3(0.24f, 0.25f, 0.5f), new Color(0.28f, 0.18f, 0.13f), Vector3.zero);
+        AddViewPart(shotgun.transform, PrimitiveType.Cylinder, new Vector3(-0.07f, -0.14f, 0.42f),
+            new Vector3(0.055f, 0.34f, 0.055f), new Color(0.58f, 0.38f, 0.2f), new Vector3(90f, 0f, 0f));
+        AddViewPart(shotgun.transform, PrimitiveType.Cylinder, new Vector3(0.07f, -0.14f, 0.42f),
+            new Vector3(0.055f, 0.34f, 0.055f), new Color(0.58f, 0.38f, 0.2f), new Vector3(90f, 0f, 0f));
+        AddViewPart(shotgun.transform, PrimitiveType.Cube, new Vector3(0f, -0.38f, -0.22f),
+            new Vector3(0.16f, 0.25f, 0.2f), new Color(0.18f, 0.13f, 0.1f), Vector3.zero);
+        weaponModels[2] = shotgun.transform;
+
+        GameObject flash = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        flash.name = "Weapon Muzzle Flash";
+        flash.transform.SetParent(rifle.transform, false);
+        flash.transform.localPosition = new Vector3(0f, -0.14f, 0.78f);
+        flash.transform.localScale = Vector3.one * 0.13f;
+        SetColor(flash, new Color(0.4f, 0.85f, 1f));
+        Collider flashCollider = flash.GetComponent<Collider>();
+        if (flashCollider != null) Destroy(flashCollider);
+        muzzleFlash = flash.transform;
+        muzzleFlash.gameObject.SetActive(false);
+        UpdateWeaponViewModel();
+    }
+
+    private void AddViewPart(Transform parent, PrimitiveType type, Vector3 localPosition,
+        Vector3 localScale, Color color, Vector3 localEuler)
+    {
+        GameObject part = GameObject.CreatePrimitive(type);
+        part.transform.SetParent(parent, false);
+        part.transform.localPosition = localPosition;
+        part.transform.localScale = localScale;
+        part.transform.localRotation = Quaternion.Euler(localEuler);
+        SetColor(part, color);
+        Collider collider = part.GetComponent<Collider>();
+        if (collider != null) Destroy(collider);
+    }
+
+    private void UpdateWeaponViewModel()
+    {
+        if (weaponModels == null) return;
+        for (int i = 0; i < weaponModels.Length; i++)
+            if (weaponModels[i] != null) weaponModels[i].gameObject.SetActive(i == weaponIndex);
+    }
+
+    private void AnimateWeaponViewModel()
+    {
+        if (weaponViewRoot == null) return;
+        weaponSwingTimer = Mathf.Max(0f, weaponSwingTimer - Time.deltaTime);
+        muzzleFlashTimer = Mathf.Max(0f, muzzleFlashTimer - Time.deltaTime);
+        if (muzzleFlash != null && muzzleFlash.gameObject.activeSelf && muzzleFlashTimer <= 0f)
+            muzzleFlash.gameObject.SetActive(false);
+
+        float swing = weaponSwingTimer > 0f ? weaponSwingTimer / 0.18f : 0f;
+        if (weaponIndex == 0)
+        {
+            weaponViewRoot.localPosition = weaponBasePosition + new Vector3(0f, -0.035f * swing, 0.08f * swing);
+            weaponViewRoot.localRotation = Quaternion.Euler(-28f * swing, 0f, 42f * swing);
+        }
+        else
+        {
+            weaponViewRoot.localPosition = weaponBasePosition + new Vector3(0f, -0.025f * swing, -0.07f * swing);
+            weaponViewRoot.localRotation = Quaternion.Euler(7f * swing, 0f, 0f);
+        }
+    }
+
     private void CollectMedkits()
     {
         if (medkits == null) return;
@@ -1224,9 +1331,9 @@ public class E445Gameplay : MonoBehaviour
 
     private void Combat()
     {
-        if (Input.GetKeyDown(KeyCode.Alpha1)) weaponIndex = 0;
-        if (Input.GetKeyDown(KeyCode.Alpha2)) weaponIndex = 1;
-        if (Input.GetKeyDown(KeyCode.Alpha3)) weaponIndex = 2;
+        if (Input.GetKeyDown(KeyCode.Alpha1)) { weaponIndex = 0; UpdateWeaponViewModel(); }
+        if (Input.GetKeyDown(KeyCode.Alpha2)) { weaponIndex = 1; UpdateWeaponViewModel(); }
+        if (Input.GetKeyDown(KeyCode.Alpha3)) { weaponIndex = 2; UpdateWeaponViewModel(); }
         if (Input.GetKeyDown(KeyCode.R)) StartReload();
         if (reloading) return;
         if (Input.GetMouseButtonDown(0) && attackCooldown <= 0f)
@@ -1239,6 +1346,12 @@ public class E445Gameplay : MonoBehaviour
             if (weaponIndex == 1) pulseAmmo--;
             if (weaponIndex == 2) shotgunAmmo--;
             attackCooldown = weaponIndex == 0 ? 0.48f : (weaponIndex == 1 ? 0.22f : 0.9f);
+            weaponSwingTimer = weaponIndex == 0 ? 0.18f : 0.1f;
+            if (weaponIndex > 0 && muzzleFlash != null)
+            {
+                muzzleFlash.gameObject.SetActive(true);
+                muzzleFlashTimer = 0.055f;
+            }
             RaycastHit hit;
             if (E445Audio.Instance != null) E445Audio.Instance.PlayWeaponPulse();
             if (Physics.Raycast(playerCamera.transform.position, playerCamera.transform.forward, out hit, range))
