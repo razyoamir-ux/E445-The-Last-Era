@@ -12,6 +12,7 @@ public class E445Bootstrap : MonoBehaviour
     }
     private void Awake()
     {
+        E445Settings.ApplyLaunchArguments();
         E445Settings.ApplyQuality();
         if (FindObjectOfType<E445Audio>() == null) new GameObject("E445 Audio").AddComponent<E445Audio>();
         if (FindObjectOfType<E445Menu>() == null) gameObject.AddComponent<E445Menu>();
