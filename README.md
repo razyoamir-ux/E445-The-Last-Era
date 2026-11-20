@@ -54,3 +54,10 @@ Unity 2020.3.48f1، Built-in Render Pipeline.
 - All spoken story content remains Persian on-screen subtitles only; there is no character voice acting.
 
 This is still a source prototype. It has not yet been imported, compiled, or tested in the Unity Editor, and no Windows game executable or signed release has been produced.
+
+
+### Additional arena systems
+- Pulse rifle ammunition: 120 loaded / 360 reserve; shotgun: 24 loaded / 72 reserve. Press R to reload; each weapon has its own reload duration.
+- Three green repair cells restore up to 35 health each and are consumed on pickup.
+- The First Guardian now uses a phase-scaled energy-wave attack at medium range as well as a close-range strike.
+- Controls: 1/2/3 switch weapons, R reloads ranged weapons, left mouse attacks, right mouse attempts a counter, Q dashes, Space jumps, Shift sprints, Esc pauses.
