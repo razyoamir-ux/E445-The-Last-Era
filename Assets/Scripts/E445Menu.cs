@@ -67,10 +67,12 @@ public class E445Menu : MonoBehaviour
             if (GUI.Button(new Rect(x + 24, y + 212, w - 48, 42), E445SaveSystem.UnlockedChapter >= 3 ? "فصل سوم: کتابخانه فراموش‌شدگان" : "فصل سوم: قفل است")) { started = true; E445Gameplay.Begin(3); }
             GUI.enabled = E445SaveSystem.UnlockedChapter >= 4;
             if (GUI.Button(new Rect(x + 24, y + 262, w - 48, 42), E445SaveSystem.UnlockedChapter >= 4 ? "فصل چهارم: هفت دروازه" : "فصل چهارم: قفل است")) { started = true; E445Gameplay.Begin(4); }
+            GUI.enabled = E445SaveSystem.UnlockedChapter >= 5;
+            if (GUI.Button(new Rect(x + 24, y + 312, w - 48, 42), E445SaveSystem.UnlockedChapter >= 5 ? "فصل پنجم: گناه سازندگان" : "فصل پنجم: قفل است")) { started = true; E445Gameplay.Begin(5); }
             GUI.enabled = false;
-            GUI.Button(new Rect(x + 24, y + 312, w - 48, 42), "فصل پنجم: گناه سازندگان (به‌زودی)");
+            GUI.Button(new Rect(x + 24, y + 362, w - 48, 42), "فصل ششم: فرمان آخر (به‌زودی)");
             GUI.enabled = true;
-            if (MenuButton(x, y + 362, w, "بازگشت")) page = Page.Main;
+            if (MenuButton(x, y + 412, w, "بازگشت")) page = Page.Main;
         }
         else if (page == Page.Settings)
         {
