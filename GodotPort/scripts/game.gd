@@ -324,7 +324,8 @@ func _start_world(resume := false) -> void:
     enemies.clear()
     pickups.clear()
     chapter_progress = 0
-    echoes_found = 0
+    objective_required = 7 if chapter == 4 else (3 if chapter == 5 or chapter == 6 else (1 if chapter == 7 else 0))
+    echoes_found = int(progress.get("memory_fragments", 0))
     finished = false
     paused = false
     for child in get_children():
