@@ -10,6 +10,7 @@ public static class E445Settings
     private const string SensitivityKey = "e445_sensitivity";
     private const string FullscreenKey = "e445_fullscreen";
     private const string LanguageKey = "e445_language";
+    private const string DifficultyKey = "e445_difficulty";
 
     public static float Music { get { return PlayerPrefs.GetFloat(MusicKey, 0.75f); } set { PlayerPrefs.SetFloat(MusicKey, Mathf.Clamp01(value)); PlayerPrefs.Save(); } }
     public static float Sfx { get { return PlayerPrefs.GetFloat(SfxKey, 0.85f); } set { PlayerPrefs.SetFloat(SfxKey, Mathf.Clamp01(value)); PlayerPrefs.Save(); } }
@@ -17,6 +18,10 @@ public static class E445Settings
     public static int Quality { get { return PlayerPrefs.GetInt(QualityKey, 0); } set { PlayerPrefs.SetInt(QualityKey, Mathf.Clamp(value, 0, 3)); ApplyQuality(); PlayerPrefs.Save(); } }
     public static bool Fullscreen { get { return PlayerPrefs.GetInt(FullscreenKey, 0) == 1; } set { PlayerPrefs.SetInt(FullscreenKey, value ? 1 : 0); Screen.fullScreen = value; PlayerPrefs.Save(); } }
     public static string Language { get { return PlayerPrefs.GetString(LanguageKey, "fa"); } set { PlayerPrefs.SetString(LanguageKey, value == "en" ? "en" : "fa"); PlayerPrefs.Save(); } }
+    // 0 = story/easy, 1 = standard, 2 = hard.
+    public static int Difficulty { get { return Mathf.Clamp(PlayerPrefs.GetInt(DifficultyKey, 1), 0, 2); } set { PlayerPrefs.SetInt(DifficultyKey, Mathf.Clamp(value, 0, 2)); PlayerPrefs.Save(); } }
+    public static float EnemyDamageMultiplier { get { return Difficulty == 0 ? 0.72f : (Difficulty == 2 ? 1.35f : 1f); } }
+    public static string DifficultyName { get { return Difficulty == 0 ? "داستانی" : (Difficulty == 2 ? "سخت" : "معمولی"); } }
 
     public static void ApplyLaunchArguments()
     {
@@ -67,7 +72,7 @@ public static class E445Settings
     public static void Reset()
     {
         PlayerPrefs.DeleteKey(MusicKey); PlayerPrefs.DeleteKey(SfxKey); PlayerPrefs.DeleteKey(QualityKey);
-        PlayerPrefs.DeleteKey(SensitivityKey); PlayerPrefs.DeleteKey(FullscreenKey); PlayerPrefs.DeleteKey(LanguageKey);
+        PlayerPrefs.DeleteKey(SensitivityKey); PlayerPrefs.DeleteKey(FullscreenKey); PlayerPrefs.DeleteKey(LanguageKey); PlayerPrefs.DeleteKey(DifficultyKey);
         PlayerPrefs.DeleteKey("e445_launch_width"); PlayerPrefs.DeleteKey("e445_launch_height");
         PlayerPrefs.Save();
         ApplyQuality();
