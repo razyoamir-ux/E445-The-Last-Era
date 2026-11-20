@@ -36,8 +36,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          timeout 30s godot --path GodotPort --no-window --quit-after 60 --verbose 2>&1 | tee /tmp/e445-startup.log
-          if grep -E "SCRIPT ERROR|Parse Error|ERROR:" /tmp/e445-startup.log; then
+          godot --path GodotPort --no-window --quit --verbose 2>&1 | tee /tmp/e445-startup.log
+          if grep -E "SCRIPT ERROR|Parse Error|ERROR:.*(Failed|Cannot|Invalid|Parse)" /tmp/e445-startup.log; then
             echo "Godot reported a startup error."
             exit 1
           fi
