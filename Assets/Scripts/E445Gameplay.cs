@@ -350,14 +350,14 @@ public class E445Gameplay : MonoBehaviour
                 E445SaveSystem.RecordMemoryFragment();
                 objective = "هدف: تکه‌های خاطره را پیدا کن (" + fragmentsCollected + "/3)";
                 ShowSubtitle("خاطره بازیابی شد. تصویری از گذشته در ذهن E445 شکل می‌گیرد...", 2.4f);
-                if (fragmentsCollected == memoryFragments.Length) objective = chapterIndex == 2 ? "هر سه خاطره بازیابی شد؛ به دروازه حافظه در انتهای خیابان برو" : "همه صفحات خاطره بازیابی شدند؛ به محراب مرکزی کتابخانه برو";
+                if (fragmentsCollected == memoryFragments.Length) objective = enemiesRemaining > 0 ? "خاطرات کامل شد؛ نگهبانان باقی‌مانده را شکست بده" : chapterIndex == 2 ? "هر سه خاطره بازیابی شد؛ به دروازه حافظه در انتهای خیابان برو" : "همه صفحات خاطره بازیابی شدند؛ به محراب مرکزی کتابخانه برو";
             }
         }
     }
 
     private void CheckExtraction()
     {
-        if (extractionBeacon == null || memoryFragments == null || fragmentsCollected < memoryFragments.Length) return;
+        if (extractionBeacon == null || memoryFragments == null || fragmentsCollected < memoryFragments.Length || enemiesRemaining > 0) return;
         if (Vector3.Distance(playerRoot.position, extractionBeacon.position) <= 2.8f)
             Win();
     }
@@ -611,7 +611,12 @@ public class E445Gameplay : MonoBehaviour
         }
         Destroy(blood.GetComponent<Collider>());
         blood.AddComponent<E445BloodCell>().Initialize(this, 35f);
-        if (chapterIndex == 2) objective = enemiesRemaining > 0 ? "هدف: نگهبانان شهر را شکست بده (" + enemiesRemaining + ")" : "مسیر امن‌تر شد؛ خاطرات گمشده را پیدا کن";
+        if (chapterIndex >= 2)
+        {
+            if (enemiesRemaining > 0) objective = "هدف: نگهبانان باقی‌مانده را شکست بده (" + enemiesRemaining + ")";
+            else if (memoryFragments != null && fragmentsCollected < memoryFragments.Length) objective = chapterIndex == 2 ? "مسیر شهر امن‌تر شد؛ خاطرات گمشده را پیدا کن" : "نگهبانان کتابخانه شکست خوردند؛ صفحات زنده را پیدا کن";
+            else objective = chapterIndex == 2 ? "به دروازه حافظه در انتهای خیابان برو" : "به محراب مرکزی کتابخانه برو";
+        }
         else objective = enemiesRemaining > 0 ? "هدف: نگهبانان باقی‌مانده را شکست بده (" + enemiesRemaining + ")" : "نگهبانان نابود شدند؛ به سراغ نگهبان نخستین برو";
         ShowSubtitle("نگهبان نابود شد: +35 V-Credits | جوهره خون باقی ماند!", 2.2f);
     }
