@@ -11,12 +11,12 @@ public class E445Menu : MonoBehaviour
     private bool started;
     private float music, sfx, sensitivity;
     private int quality;
-    private bool fullscreen;
+    private bool fullscreen;\n    private int difficulty;
 
     private void Start()
     {
         music = E445Settings.Music; sfx = E445Settings.Sfx; sensitivity = E445Settings.Sensitivity;
-        quality = E445Settings.Quality; fullscreen = E445Settings.Fullscreen;
+        quality = E445Settings.Quality; fullscreen = E445Settings.Fullscreen; difficulty = E445Settings.Difficulty;
         background = new Texture2D(1, 1);
         background.SetPixel(0, 0, new Color(0.018f, 0.028f, 0.055f)); background.Apply();
     }
@@ -81,7 +81,7 @@ public class E445Menu : MonoBehaviour
         }
         else if (page == Page.Settings)
         {
-            GUI.BeginGroup(new Rect(x, y - 8, w, 270), GUI.skin.box);
+            GUI.BeginGroup(new Rect(x, y - 8, w, 310), GUI.skin.box);
             GUI.Label(new Rect(20, 8, w - 40, 32), "تنظیمات بازی", title);
             GUI.Label(new Rect(24, 55, 150, 26), "موسیقی", label);
             music = GUI.HorizontalSlider(new Rect(180, 63, w - 215, 18), music, 0, 1);
@@ -135,7 +135,7 @@ public class E445Menu : MonoBehaviour
     private void SaveSettings()
     {
         E445Settings.Music = music; E445Settings.Sfx = sfx; E445Settings.Sensitivity = sensitivity;
-        E445Settings.Quality = quality; E445Settings.Fullscreen = fullscreen;
+        E445Settings.Quality = quality; E445Settings.Fullscreen = fullscreen; E445Settings.Difficulty = difficulty;
         if (E445Audio.Instance != null) E445Audio.Instance.ApplyVolumes();
     }
 }
