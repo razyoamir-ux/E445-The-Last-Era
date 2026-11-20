@@ -1255,7 +1255,7 @@ public class E445Gameplay : MonoBehaviour
 
         GameObject flash = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         flash.name = "Weapon Muzzle Flash";
-        flash.transform.SetParent(rifle.transform, false);
+        flash.transform.SetParent(root.transform, false);
         flash.transform.localPosition = new Vector3(0f, -0.14f, 0.78f);
         flash.transform.localScale = Vector3.one * 0.13f;
         SetColor(flash, new Color(0.4f, 0.85f, 1f));
