@@ -1483,6 +1483,11 @@ public class E445Gameplay : MonoBehaviour
         }
     }
 
+    public void ShowCombatMessage(string message)
+    {
+        ShowSubtitle(message, 1.7f);
+    }
+
     public void DamagePlayer(float amount, string line, bool bossSource = false, E445Enemy attacker = null)
     {
         if (gameOver || victory) return;
