@@ -42,6 +42,13 @@ jobs:
             exit 1
           fi
 
+      - name: Test gameplay scene initialization
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --path GodotPort --no-window --script res://tests/gameplay_startup_test.gd 2>&1 | tee /tmp/e445-gameplay-test.log
+          grep -F "E445 gameplay startup test passed" /tmp/e445-gameplay-test.log
+
       - name: Export Windows x64
         run: |
           mkdir -p GodotPort/Release
