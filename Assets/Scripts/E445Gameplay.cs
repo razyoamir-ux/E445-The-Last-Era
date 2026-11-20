@@ -214,7 +214,7 @@ public class E445Gameplay : MonoBehaviour
             sentinel.transform.localScale = new Vector3(0.8f, 1f, 0.8f);
             SetColor(sentinel, new Color(0.12f, 0.42f, 0.48f));
             E445Enemy ai = sentinel.AddComponent<E445Enemy>();
-            ai.Initialize(this, 65f, 7f, 1.8f, 2.1f);
+            ai.Initialize(this, 65f, 7f, 1.8f, 2.1f, false, false, i % 3);
             enemiesRemaining++;
         }
 
@@ -384,7 +384,7 @@ public class E445Gameplay : MonoBehaviour
             drone.transform.position = enemyPositions[i];
             drone.transform.localScale = new Vector3(0.9f, 1.1f, 0.9f);
             SetColor(drone, new Color(0.38f, 0.25f, 0.1f));
-            drone.AddComponent<E445Enemy>().Initialize(this, 58f, 8f, 1.9f, 1.9f);
+            drone.AddComponent<E445Enemy>().Initialize(this, 58f, 8f, 1.9f, 1.9f, false, false, i % 3);
             enemiesRemaining++;
         }
 
@@ -481,7 +481,7 @@ public class E445Gameplay : MonoBehaviour
             wraith.transform.position = enemyPositions[i];
             wraith.transform.localScale = new Vector3(0.85f, 1.15f, 0.85f);
             SetColor(wraith, new Color(0.28f, 0.12f, 0.38f));
-            wraith.AddComponent<E445Enemy>().Initialize(this, 72f, 10f, 2.0f, 2.0f);
+            wraith.AddComponent<E445Enemy>().Initialize(this, 72f, 10f, 2.0f, 2.0f, false, false, i % 3);
             enemiesRemaining++;
         }
 
@@ -571,7 +571,7 @@ public class E445Gameplay : MonoBehaviour
             sentinel.transform.position = enemyPositions[i];
             sentinel.transform.localScale = new Vector3(0.9f, 1.1f, 0.9f);
             SetColor(sentinel, new Color(0.42f, 0.16f, 0.12f));
-            sentinel.AddComponent<E445Enemy>().Initialize(this, 82f, 11f, 2.0f, 1.8f);
+            sentinel.AddComponent<E445Enemy>().Initialize(this, 82f, 11f, 2.0f, 1.8f, false, false, i % 3);
             enemiesRemaining++;
         }
 
@@ -672,7 +672,7 @@ public class E445Gameplay : MonoBehaviour
             guard.transform.position = guardPositions[i];
             guard.transform.localScale = new Vector3(1f, 1.2f, 1f);
             SetColor(guard, new Color(0.48f, 0.12f, 0.1f));
-            guard.AddComponent<E445Enemy>().Initialize(this, 92f, 12f, 2.1f, 1.9f);
+            guard.AddComponent<E445Enemy>().Initialize(this, 92f, 12f, 2.1f, 1.9f, false, false, i % 3);
             enemiesRemaining++;
         }
 
@@ -754,7 +754,7 @@ public class E445Gameplay : MonoBehaviour
             guard.transform.position = guardPositions[i];
             guard.transform.localScale = new Vector3(1.1f, 1.3f, 1.1f);
             SetColor(guard, new Color(0.12f, 0.32f, 0.38f));
-            guard.AddComponent<E445Enemy>().Initialize(this, 105f, 13f, 2.2f, 2f);
+            guard.AddComponent<E445Enemy>().Initialize(this, 105f, 13f, 2.2f, 2f, false, false, i % 3);
             enemiesRemaining++;
         }
 
@@ -893,7 +893,7 @@ public class E445Gameplay : MonoBehaviour
             enemy.name = preserve ? "Memory Warden" : "Purge Sentinel";
             enemy.transform.position = new Vector3(lane + enemies[i].x, enemies[i].y, enemies[i].z);
             SetColor(enemy, preserve ? new Color(0.2f, 0.52f, 0.62f) : new Color(0.58f, 0.16f, 0.12f));
-            enemy.AddComponent<E445Enemy>().Initialize(this, preserve ? 95f : 110f, preserve ? 12f : 14f, 2.1f, 1.9f);
+            enemy.AddComponent<E445Enemy>().Initialize(this, preserve ? 95f : 110f, preserve ? 12f : 14f, 2.1f, 1.9f, false, false, i % 3);
             enemiesRemaining++;
         }
         GameObject exit = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
@@ -945,7 +945,7 @@ public class E445Gameplay : MonoBehaviour
             enemy.name = preserve ? "Memory Echo Guardian" : "Release Enforcer";
             enemy.transform.position = enemyPositions[i];
             SetColor(enemy, preserve ? new Color(0.22f, 0.48f, 0.58f) : new Color(0.58f, 0.13f, 0.1f));
-            enemy.AddComponent<E445Enemy>().Initialize(this, preserve ? 125f : 140f, preserve ? 13f : 16f, 2.2f, 1.8f);
+            enemy.AddComponent<E445Enemy>().Initialize(this, preserve ? 125f : 140f, preserve ? 13f : 16f, 2.2f, 1.8f, false, false, i % 3);
             enemiesRemaining++;
         }
         GameObject ending = GameObject.CreatePrimitive(PrimitiveType.Sphere);
@@ -1092,7 +1092,7 @@ public class E445Gameplay : MonoBehaviour
             wisp.transform.position = spawn + new Vector3(i == 0 ? -3.2f : 3.2f, 0f, -2.5f);
             wisp.transform.localScale = new Vector3(0.72f, 1.05f, 0.72f);
             SetColor(wisp, Color.Lerp(trialColor, Color.white, 0.22f));
-            wisp.AddComponent<E445Enemy>().Initialize(this, 105f, 12f, 2.1f, 1.75f);
+            wisp.AddComponent<E445Enemy>().Initialize(this, 105f, 12f, 2.1f, 1.75f, false, false, 1);
             enemiesRemaining++;
         }
         objective = "مأموریت مخفی: دو نگهبان پژواک و شکارچی خاطرات را شکست بده";
