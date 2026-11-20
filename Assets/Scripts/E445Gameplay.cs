@@ -37,6 +37,7 @@ public class E445Gameplay : MonoBehaviour
 
     private void Start()
     {
+        E445Settings.ApplyQuality();
         BuildWorld();
         ShowSubtitle("E445: اینجا کجاست؟ چرا صدایم... در ذهنم است؟", 5f);
         Cursor.lockState = CursorLockMode.Locked;
@@ -46,7 +47,7 @@ public class E445Gameplay : MonoBehaviour
     private void BuildWorld()
     {
         RenderSettings.ambientLight = new Color(0.22f, 0.25f, 0.32f);
-        RenderSettings.fog = true;
+        RenderSettings.fog = false; // Disabled for the minimum-spec profile.
         RenderSettings.fogColor = new Color(0.035f, 0.045f, 0.07f);
         RenderSettings.fogDensity = 0.012f;
 
@@ -56,9 +57,9 @@ public class E445Gameplay : MonoBehaviour
         floor.transform.localScale = new Vector3(34, 1, 34);
         SetColor(floor, new Color(0.12f, 0.15f, 0.2f));
 
-        for (int i = 0; i < 12; i++)
+        for (int i = 0; i < 8; i++)
         {
-            float a = i * Mathf.PI * 2f / 12f;
+            float a = i * Mathf.PI * 2f / 8f;
             GameObject pillar = GameObject.CreatePrimitive(PrimitiveType.Cube);
             pillar.name = "Ancient Pillar";
             pillar.transform.position = new Vector3(Mathf.Sin(a) * 13f, 2.2f, Mathf.Cos(a) * 13f);
@@ -70,7 +71,8 @@ public class E445Gameplay : MonoBehaviour
         GameObject lightObject = new GameObject("Arena Moonlight");
         Light light = lightObject.AddComponent<Light>();
         light.type = LightType.Directional;
-        light.intensity = 0.75f;
+        light.intensity = 0.65f;
+        light.shadows = LightShadows.None;
         light.color = new Color(0.55f, 0.7f, 1f);
         lightObject.transform.rotation = Quaternion.Euler(48f, -32f, 0);
 
@@ -84,7 +86,8 @@ public class E445Gameplay : MonoBehaviour
         playerCamera = new GameObject("Player Camera").AddComponent<Camera>();
         playerCamera.transform.SetParent(player.transform);
         playerCamera.transform.localPosition = new Vector3(0, 1.58f, 0);
-        playerCamera.fieldOfView = 78f;
+        playerCamera.fieldOfView = 75f;
+        playerCamera.farClipPlane = 90f;
         playerCamera.nearClipPlane = 0.08f;
         playerCamera.tag = "MainCamera";
 
@@ -132,7 +135,7 @@ public class E445Gameplay : MonoBehaviour
     private void Look()
     {
         if (Cursor.lockState != CursorLockMode.Locked) return;
-        float sensitivity = PlayerPrefs.GetFloat("E445_Sensitivity", 2.2f);
+        float sensitivity = E445Settings.Sensitivity;
         yaw += Input.GetAxis("Mouse X") * sensitivity * 2.2f;
         pitch -= Input.GetAxis("Mouse Y") * sensitivity * 2.2f;
         pitch = Mathf.Clamp(pitch, -82f, 82f);
