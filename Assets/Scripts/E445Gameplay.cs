@@ -419,13 +419,15 @@ public class E445Gameplay : MonoBehaviour
         ShowSubtitle("فوران خونی فعال شد! سرعت و قدرت سلاح‌ها افزایش یافت.", 2.2f);
     }
 
-    public void CollectBloodFuel(float amount)
+    public bool CollectBloodFuel(float amount)
     {
         float before = bloodFuel;
         bloodFuel = Mathf.Min(MaxBloodFuel, bloodFuel + amount);
         int gained = Mathf.RoundToInt(bloodFuel - before);
-        if (gained > 0) E445SaveSystem.RecordBloodFuel(gained);
-        ShowSubtitle(gained > 0 ? "جوهره خون جذب شد: +" + gained + " سوخت خونی" : "مخزن سوخت خونی پر است.", 1.7f);
+        if (gained <= 0) return false;
+        E445SaveSystem.RecordBloodFuel(gained);
+        ShowSubtitle("جوهره خون جذب شد: +" + gained + " سوخت خونی", 1.7f);
+        return true;
     }
 
     private void ShowSubtitle(string line, float duration)
