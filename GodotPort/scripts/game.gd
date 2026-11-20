@@ -453,8 +453,16 @@ func _start_world(resume := false) -> void:
             pulse_reserve = snapshot.pulse_reserve
             shotgun_ammo = snapshot.shotgun_ammo
             shotgun_reserve = snapshot.shotgun_reserve
+    # Reassert the active camera only after the world and player are inside the live scene tree.
+    camera.current = true
+    camera.make_current()
+    call_deferred("_confirm_game_camera")
     Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 
+func _confirm_game_camera() -> void:
+    if camera != null and is_instance_valid(camera) and is_inside_tree():
+        camera.current = true
+        camera.make_current()
 
 func _setup_lighting() -> void:
     var world = WorldEnvironment.new()
