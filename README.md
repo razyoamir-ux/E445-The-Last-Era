@@ -67,4 +67,5 @@ This is still a source prototype. It has not yet been imported, compiled, or tes
 - E445 converts the blood essence of defeated Arcadia sentinels into usable energy.
 - Each sentinel drops a glowing red blood-essence orb; walk close to absorb it for 35 blood fuel (maximum 100).
 - The Q dash consumes 20 blood fuel and performs a stronger burst. If the tank is empty, the dash is unavailable until more blood essence is collected.
-- The HUD displays the current blood-fuel reserve.
+- Press F to spend 35 blood fuel on an 8-second Blood Overdrive: movement speed increases by 35% and weapon damage by 75%.
+- Blood fuel is capped at 100; the HUD shows the reserve and active overdrive countdown.
