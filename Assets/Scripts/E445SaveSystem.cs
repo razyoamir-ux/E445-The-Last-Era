@@ -20,6 +20,8 @@ public static class E445SaveSystem
     private const string ChapterSevenCompletionsKey = "e445_chapter_seven_completions";
     private const string ChapterEightCompletionsKey = "e445_chapter_eight_completions";
     private const string StoryChoiceKey = "e445_story_choice";
+    private const string EchoMaskPrefix = "e445_echo_mask_";
+    private const string EchoRewardPrefix = "e445_echo_reward_";
 
     public static int SentinelKills { get { return Mathf.Max(0, PlayerPrefs.GetInt(SentinelKillsKey, 0)); } }
     public static int BossWins { get { return Mathf.Max(0, PlayerPrefs.GetInt(BossWinsKey, 0)); } }
@@ -35,6 +37,35 @@ public static class E445SaveSystem
     public static int ChapterSevenCompletions { get { return Mathf.Max(0, PlayerPrefs.GetInt(ChapterSevenCompletionsKey, 0)); } }
     public static int ChapterEightCompletions { get { return Mathf.Max(0, PlayerPrefs.GetInt(ChapterEightCompletionsKey, 0)); } }
     public static int StoryChoice { get { return Mathf.Clamp(PlayerPrefs.GetInt(StoryChoiceKey, 0), 0, 2); } }
+
+    public static int GetEchoCacheMask(int chapter)
+    {
+        return PlayerPrefs.GetInt(EchoMaskPrefix + Mathf.Clamp(chapter, 1, 8), 0) & 7;
+    }
+
+    public static bool RecordEchoCache(int chapter, int index)
+    {
+        if (chapter < 1 || chapter > 8 || index < 0 || index > 2) return false;
+        int mask = GetEchoCacheMask(chapter);
+        int bit = 1 << index;
+        if ((mask & bit) != 0) return false;
+        PlayerPrefs.SetInt(EchoMaskPrefix + chapter, mask | bit);
+        PlayerPrefs.Save();
+        return true;
+    }
+
+    public static bool HasEchoSetReward(int chapter)
+    {
+        return PlayerPrefs.GetInt(EchoRewardPrefix + Mathf.Clamp(chapter, 1, 8), 0) == 1;
+    }
+
+    public static bool RecordEchoSetReward(int chapter)
+    {
+        if (chapter < 1 || chapter > 8 || HasEchoSetReward(chapter)) return false;
+        PlayerPrefs.SetInt(EchoRewardPrefix + chapter, 1);
+        PlayerPrefs.Save();
+        return true;
+    }
 
     public static void SetStoryChoice(int choice)
     {
