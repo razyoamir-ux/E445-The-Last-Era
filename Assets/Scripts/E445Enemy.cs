@@ -18,6 +18,7 @@ public class E445Enemy : MonoBehaviour
     private bool dead;
     private bool elite;
     private bool enraged;
+    private bool rangedWindup;
     private Renderer bodyRenderer;
     private Color baseColor;
     private bool initialized;
@@ -70,7 +71,8 @@ public class E445Enemy : MonoBehaviour
         toPlayer.y = 0f;
         float distance = toPlayer.magnitude;
         float moveSpeed = elite ? (enraged ? 2.8f : 2.15f) : (enraged ? 2.1f : 1.65f);
-        if (distance > attackRange)
+        float engagementRange = elite ? 9f : attackRange;
+        if (distance > engagementRange)
         {
             windupTimer = 0f;
             SetFlash(baseColor);
@@ -92,8 +94,14 @@ public class E445Enemy : MonoBehaviour
             if (windupTimer <= 0f)
             {
                 SetFlash(baseColor);
-                if (distance <= attackRange + 0.6f)
-                    game.DamagePlayer(damage, elite ? "ضربه سنگین نگهبان فصل به تو برخورد کرد!" : "ضربه نگهبان به تو برخورد کرد!", false, this);
+                bool hitPlayer = rangedWindup ? distance <= 10.5f : distance <= attackRange + 0.6f;
+                if (hitPlayer)
+                    game.DamagePlayer(damage * (rangedWindup ? 0.85f : 1f),
+                        elite ? (rangedWindup ? "موج انرژی باس به تو برخورد کرد!" : "ضربه سنگین نگهبان فصل به تو برخورد کرد!") : "ضربه نگهبان به تو برخورد کرد!",
+                        false, this);
+                else if (elite)
+                    game.ShowCombatMessage("با جاخالی به‌موقع از موج انرژی باس فرار کردی.");
+                rangedWindup = false;
                 attackTimer = attackInterval;
             }
         }
@@ -101,7 +109,12 @@ public class E445Enemy : MonoBehaviour
         {
             SetFlash(baseColor);
             if (attackTimer <= 0f)
-                windupTimer = elite ? (enraged ? 0.48f : 0.72f) : 0.58f;
+            {
+                rangedWindup = elite && distance > 3.2f;
+                windupTimer = elite ? (rangedWindup ? (enraged ? 0.55f : 0.82f) : (enraged ? 0.42f : 0.64f)) : 0.58f;
+                if (elite && rangedWindup)
+                    game.ShowCombatMessage("باس انرژی جمع می‌کند؛ از مسیر موج دور شو!");
+            }
         }
     }
 
