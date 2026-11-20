@@ -38,6 +38,11 @@ public class E445Gameplay : MonoBehaviour
     private int terminalsActivated;
     private Transform[] commandShards;
     private int commandShardsCollected;
+    private Transform[] chapterSevenChoices;
+    private bool chapterSevenPathChosen;
+    private Transform[] finalChoiceItems;
+    private int finalChoiceCollected;
+    private string interactionPrompt = "";
     private int enemiesRemaining;
     private int weaponIndex = 0;
     private string[] weaponNames = { "شمشیر انرژی", "تفنگ پالس", "شاتگان" };
@@ -59,7 +64,7 @@ public class E445Gameplay : MonoBehaviour
         if (Instance != null) { Instance.enabled = true; return; }
         GameObject root = new GameObject("E445 Gameplay");
         E445Gameplay game = root.AddComponent<E445Gameplay>();
-        game.chapterIndex = Mathf.Clamp(chapter, 1, 6);
+        game.chapterIndex = Mathf.Clamp(chapter, 1, 8);
     }
 
     private void Start()
@@ -70,6 +75,8 @@ public class E445Gameplay : MonoBehaviour
         else if (chapterIndex == 4) BuildChapterFourWorld();
         else if (chapterIndex == 5) BuildChapterFiveWorld();
         else if (chapterIndex == 6) BuildChapterSixWorld();
+        else if (chapterIndex == 7) BuildChapterSevenWorld();
+        else if (chapterIndex == 8) BuildChapterEightWorld();
         else BuildWorld();
         ShowSubtitle(chapterIndex == 2 ? "E445: شهر بی‌نام... انگار خاطرات اینجا زنده‌اند." : chapterIndex == 3 ? "E445: کتابخانه فراموش‌شدگان... هر کتاب، خاطره یک زندگی است." : chapterIndex == 4 ? "E445: هفت دروازه... هر کدام یک انتخاب، هر انتخاب بهایی دارد." : chapterIndex == 5 ? "E445: سازندگانم حقیقت را پنهان کردند؛ اینجا رد خون آن‌هاست." : chapterIndex == 6 ? "E445: فرمان آخر فعال شده؛ باید پیش از پاک‌سازی، آن را متوقف کنم." : "E445: اینجا کجاست؟ چرا صدایم... در ذهنم است؟", 5f);
         Cursor.lockState = CursorLockMode.Locked;
@@ -627,6 +634,190 @@ public class E445Gameplay : MonoBehaviour
             objective = enemiesRemaining > 0 ? "فرمان آزاد شد؛ واحدهای اجرایی را نابود کن" : "فرمان آزاد شد؛ هسته خاموشی را لمس کن";
     }
 
+    private void CreateBranchPlayer(Vector3 position)
+    {
+        GameObject player = new GameObject("E445 Player");
+        playerRoot = player.transform;
+        player.transform.position = position;
+        controller = player.AddComponent<CharacterController>();
+        controller.height = 1.8f; controller.radius = 0.36f; controller.center = new Vector3(0f, 0.9f, 0f);
+        playerCamera = new GameObject("Player Camera").AddComponent<Camera>();
+        playerCamera.transform.SetParent(player.transform);
+        playerCamera.transform.localPosition = new Vector3(0f, 1.58f, 0f);
+        playerCamera.fieldOfView = 75f; playerCamera.farClipPlane = 100f; playerCamera.nearClipPlane = 0.08f;
+        playerCamera.tag = "MainCamera";
+    }
+
+    private void BuildChapterSevenWorld()
+    {
+        RenderSettings.ambientLight = new Color(0.14f, 0.17f, 0.22f);
+        GameObject floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        floor.name = "Mirror Crossroads";
+        floor.transform.position = new Vector3(0f, -0.55f, 5f);
+        floor.transform.localScale = new Vector3(28f, 1f, 72f);
+        SetColor(floor, new Color(0.1f, 0.12f, 0.16f));
+        CreateBranchPlayer(new Vector3(0f, 0.1f, -25f));
+        chapterSevenChoices = new Transform[2];
+        Vector3[] points = { new Vector3(-7f, 1.2f, -6f), new Vector3(7f, 1.2f, -6f) };
+        Color[] colors = { new Color(0.18f, 0.72f, 0.85f), new Color(0.78f, 0.22f, 0.16f) };
+        for (int i = 0; i < 2; i++)
+        {
+            GameObject choice = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            choice.name = i == 0 ? "Preserve Memories" : "Release Memories";
+            choice.transform.position = points[i];
+            choice.transform.localScale = new Vector3(1.2f, 2.2f, 1.2f);
+            SetColor(choice, colors[i]);
+            chapterSevenChoices[i] = choice.transform;
+        }
+        objective = "هدف: یکی از دو مسیر را انتخاب کن";
+        ShowSubtitle("آبی: خاطرات را حفظ کن؛ سرخ: خاطرات را رها کن. انتخاب تو مسیر و پایان بازی را تغییر می‌دهد.", 7f);
+    }
+
+    private void CheckChapterSevenChoice()
+    {
+        if (chapterSevenPathChosen || chapterSevenChoices == null) return;
+        interactionPrompt = "";
+        for (int i = 0; i < chapterSevenChoices.Length; i++)
+        {
+            Transform choice = chapterSevenChoices[i];
+            if (choice == null) continue;
+            choice.Rotate(Vector3.up, 35f * Time.deltaTime, Space.World);
+            if (Vector3.Distance(playerRoot.position, choice.position) <= 3.2f)
+            {
+                interactionPrompt = i == 0 ? "E — خاطرات را حفظ کن" : "E — خاطرات را رها کن";
+                if (Input.GetKeyDown(KeyCode.E))
+                {
+                    int selected = i == 0 ? 1 : 2;
+                    E445SaveSystem.SetStoryChoice(selected);
+                    chapterSevenPathChosen = true;
+                    for (int j = 0; j < chapterSevenChoices.Length; j++)
+                        if (chapterSevenChoices[j] != null) Destroy(chapterSevenChoices[j].gameObject);
+                    BuildChapterSevenRoute(selected);
+                    ShowSubtitle(selected == 1
+                        ? "E445: درد گذشته را می‌پذیرم؛ چون خاطرات، بخشی از کسانی هستند که بودیم."
+                        : "E445: گذشته را رها می‌کنم؛ اما مسئولیت پیامدهایش را هم می‌پذیرم.", 6f);
+                }
+                return;
+            }
+        }
+    }
+
+    private void BuildChapterSevenRoute(int choice)
+    {
+        float lane = choice == 1 ? -7f : 7f;
+        bool preserve = choice == 1;
+        Color routeColor = preserve ? new Color(0.12f, 0.48f, 0.62f) : new Color(0.5f, 0.16f, 0.13f);
+        for (int i = 0; i < 6; i++)
+        {
+            GameObject marker = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            marker.name = "Chosen Route Marker";
+            marker.transform.position = new Vector3(lane, 0.04f, 1f + i * 7f);
+            marker.transform.localScale = new Vector3(0.22f, 0.08f, 4.5f);
+            SetColor(marker, routeColor);
+        }
+        for (int side = -1; side <= 1; side += 2)
+        {
+            GameObject rail = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            rail.name = "Chosen Route Boundary";
+            rail.transform.position = new Vector3(lane + side * 3.6f, 0.65f, 17f);
+            rail.transform.localScale = new Vector3(0.35f, 1.3f, 43f);
+            SetColor(rail, new Color(0.18f, 0.2f, 0.24f));
+        }
+        Vector3[] enemies = preserve
+            ? new Vector3[] { new Vector3(-1.4f, 1f, 8f), new Vector3(1.4f, 1f, 19f), new Vector3(0f, 1f, 30f) }
+            : new Vector3[] { new Vector3(-1.5f, 1f, 7f), new Vector3(1.5f, 1f, 15f), new Vector3(-1.5f, 1f, 24f), new Vector3(1.5f, 1f, 31f) };
+        for (int i = 0; i < enemies.Length; i++)
+        {
+            GameObject enemy = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            enemy.name = preserve ? "Memory Warden" : "Purge Sentinel";
+            enemy.transform.position = new Vector3(lane + enemies[i].x, enemies[i].y, enemies[i].z);
+            SetColor(enemy, preserve ? new Color(0.2f, 0.52f, 0.62f) : new Color(0.58f, 0.16f, 0.12f));
+            enemy.AddComponent<E445Enemy>().Initialize(this, preserve ? 95f : 110f, preserve ? 12f : 14f, 2.1f, 1.9f);
+            enemiesRemaining++;
+        }
+        GameObject exit = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        exit.name = "Chosen Route Exit";
+        exit.transform.position = new Vector3(lane, 0.05f, 37f);
+        exit.transform.localScale = new Vector3(3.2f, 0.18f, 3.2f);
+        SetColor(exit, routeColor);
+        extractionBeacon = exit.transform;
+        objective = preserve
+            ? "مسیر خاطرات: سه نگهبان را شکست بده و به آینه آبی برس"
+            : "مسیر رهایی: چهار واحد امنیتی را شکست بده و به آینه سرخ برس";
+    }
+
+    private void BuildChapterEightWorld()
+    {
+        bool preserve = E445SaveSystem.StoryChoice != 2;
+        RenderSettings.ambientLight = preserve ? new Color(0.2f, 0.27f, 0.32f) : new Color(0.25f, 0.12f, 0.1f);
+        GameObject floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        floor.name = preserve ? "Memory Ending Floor" : "Release Ending Floor";
+        floor.transform.position = new Vector3(0f, -0.55f, 4f);
+        floor.transform.localScale = new Vector3(34f, 1f, 62f);
+        SetColor(floor, preserve ? new Color(0.12f, 0.17f, 0.2f) : new Color(0.16f, 0.1f, 0.1f));
+        CreateBranchPlayer(new Vector3(0f, 0.1f, -23f));
+        GameObject core = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        core.name = preserve ? "Restored Memory Core" : "Released Memory Core";
+        core.transform.position = new Vector3(0f, 2.2f, 28f);
+        core.transform.localScale = new Vector3(5.5f, 2.2f, 5.5f);
+        SetColor(core, preserve ? new Color(0.18f, 0.68f, 0.78f) : new Color(0.75f, 0.2f, 0.12f));
+        finalChoiceItems = new Transform[3];
+        Vector3[] positions = { new Vector3(-8f, 1.1f, -3f), new Vector3(8f, 1.1f, 9f), new Vector3(0f, 1.1f, 22f) };
+        for (int i = 0; i < positions.Length; i++)
+        {
+            GameObject item = GameObject.CreatePrimitive(preserve ? PrimitiveType.Sphere : PrimitiveType.Cube);
+            item.name = preserve ? "Memory Echo" : "Release Control Node";
+            item.transform.position = positions[i];
+            item.transform.localScale = preserve ? Vector3.one * 0.9f : new Vector3(1.2f, 1.2f, 1.2f);
+            SetColor(item, preserve ? new Color(0.2f, 0.78f, 0.88f) : new Color(0.85f, 0.24f, 0.12f));
+            finalChoiceItems[i] = item.transform;
+        }
+        Vector3[] enemyPositions = preserve
+            ? new Vector3[] { new Vector3(-5f, 1f, 6f), new Vector3(5f, 1f, 18f) }
+            : new Vector3[] { new Vector3(-6f, 1f, 2f), new Vector3(6f, 1f, 10f), new Vector3(-5f, 1f, 19f), new Vector3(5f, 1f, 25f) };
+        for (int i = 0; i < enemyPositions.Length; i++)
+        {
+            GameObject enemy = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            enemy.name = preserve ? "Memory Echo Guardian" : "Release Enforcer";
+            enemy.transform.position = enemyPositions[i];
+            SetColor(enemy, preserve ? new Color(0.22f, 0.48f, 0.58f) : new Color(0.58f, 0.13f, 0.1f));
+            enemy.AddComponent<E445Enemy>().Initialize(this, preserve ? 125f : 140f, preserve ? 13f : 16f, 2.2f, 1.8f);
+            enemiesRemaining++;
+        }
+        GameObject ending = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        ending.name = "Final Choice Beacon";
+        ending.transform.position = new Vector3(0f, 1.5f, 35f);
+        ending.transform.localScale = Vector3.one * 2.4f;
+        SetColor(ending, preserve ? new Color(0.22f, 0.82f, 0.9f) : new Color(0.9f, 0.28f, 0.12f));
+        extractionBeacon = ending.transform;
+        objective = preserve ? "پایان خاطرات: سه پژواک را بازیابی کن و نگهبانان را شکست بده (0/3)" : "پایان رهایی: سه گره را خاموش کن و واحدها را شکست بده (0/3)";
+        ShowSubtitle(preserve
+            ? "راه حفظ خاطرات را برگزیدی؛ شاید انسان بودن یعنی به یاد آوردن و بخشیدن."
+            : "راه رهایی را برگزیدی؛ آزادی بدون پاسخ‌گویی، شکل دیگری از فراموشی است.", 7f);
+    }
+
+    private void CollectFinalChoiceItems()
+    {
+        if (finalChoiceItems == null) return;
+        bool preserve = E445SaveSystem.StoryChoice != 2;
+        for (int i = 0; i < finalChoiceItems.Length; i++)
+        {
+            Transform item = finalChoiceItems[i];
+            if (item == null) continue;
+            item.Rotate(Vector3.up, 65f * Time.deltaTime, Space.World);
+            if (Vector3.Distance(playerRoot.position, item.position) <= 1.9f)
+            {
+                Destroy(item.gameObject);
+                finalChoiceItems[i] = null;
+                finalChoiceCollected++;
+                ShowSubtitle(preserve ? "پژواک زندگی بازیابی شد؛ این خاطره دیگر تنها نیست." : "گره کنترل خاموش شد؛ اراده تو آزادتر می‌شود.", 2.8f);
+                objective = (preserve ? "پژواک‌ها" : "گره‌های کنترل") + ": " + finalChoiceCollected + "/3";
+            }
+        }
+        if (finalChoiceCollected >= 3)
+            objective = enemiesRemaining > 0 ? "هدف‌ها کامل شد؛ دشمنان باقی‌مانده را شکست بده" : "به هسته پایانی نزدیک شو";
+    }
+
     private void CollectMemoryFragments()
     {
         if (memoryFragments == null) return;
@@ -700,6 +891,9 @@ public class E445Gameplay : MonoBehaviour
         if (chapterIndex == 4) { CheckSevenGatesInteraction(); if (gatesActivated >= 7 && enemiesRemaining <= 0 && extractionBeacon != null && Vector3.Distance(playerRoot.position, extractionBeacon.position) <= 3.2f) Win(); }
         if (chapterIndex == 5) { CheckCreatorTerminals(); if (terminalsActivated >= 3 && enemiesRemaining <= 0 && extractionBeacon != null && Vector3.Distance(playerRoot.position, extractionBeacon.position) <= 3.2f) Win(); }
         if (chapterIndex == 6) { CollectCommandShards(); if (commandShardsCollected >= 3 && enemiesRemaining <= 0 && extractionBeacon != null && Vector3.Distance(playerRoot.position, extractionBeacon.position) <= 3.2f) Win(); }
+        if (chapterIndex == 7) CheckChapterSevenChoice();
+        if (chapterIndex == 7 && chapterSevenPathChosen && enemiesRemaining <= 0 && extractionBeacon != null && Vector3.Distance(playerRoot.position, extractionBeacon.position) <= 3.2f) Win();
+        if (chapterIndex == 8) { CollectFinalChoiceItems(); if (finalChoiceCollected >= 3 && enemiesRemaining <= 0 && extractionBeacon != null && Vector3.Distance(playerRoot.position, extractionBeacon.position) <= 3.2f) Win(); }
         Combat();
         UpdateBoss();
     }
@@ -970,14 +1164,17 @@ public class E445Gameplay : MonoBehaviour
         else if (chapterIndex == 3) E445SaveSystem.RecordChapterThreeComplete();
         else if (chapterIndex == 4) E445SaveSystem.RecordChapterFourComplete();
         else if (chapterIndex == 5) E445SaveSystem.RecordChapterFiveComplete();
-        else E445SaveSystem.RecordChapterSixComplete();
+        else if (chapterIndex == 5) E445SaveSystem.RecordChapterFiveComplete();
+        else if (chapterIndex == 6) E445SaveSystem.RecordChapterSixComplete();
+        else if (chapterIndex == 7) E445SaveSystem.RecordChapterSevenComplete();
+        else E445SaveSystem.RecordChapterEightComplete();
         if (!bossRewardGranted)
         {
-            E445Progression.AddCredits(chapterIndex == 1 ? 250 : chapterIndex == 2 ? 150 : chapterIndex == 3 ? 200 : chapterIndex == 4 ? 300 : chapterIndex == 5 ? 350 : 400);
+            E445Progression.AddCredits(chapterIndex == 1 ? 250 : chapterIndex == 2 ? 150 : chapterIndex == 3 ? 200 : chapterIndex == 4 ? 300 : chapterIndex == 5 ? 350 : chapterIndex == 6 ? 400 : chapterIndex == 7 ? 450 : 500);
             bossRewardGranted = true;
         }
-        objective = chapterIndex == 1 ? "نگهبان نخستین شکست خورد | پاداش: 250 V-Credits" : chapterIndex == 2 ? "خاطرات شهر بازیابی شدند | پاداش: 150 V-Credits | فصل سوم آزاد شد" : chapterIndex == 3 ? "کتابخانه آرام گرفت | پاداش: 200 V-Credits | فصل چهارم آزاد شد" : chapterIndex == 4 ? "هفت دروازه گشوده شد | پاداش: 300 V-Credits | فصل پنجم آزاد شد" : chapterIndex == 5 ? "حقیقت سازندگان آشکار شد | پاداش: 350 V-Credits | فصل ششم آزاد شد" : "فرمان آخر متوقف شد | پاداش: 400 V-Credits | فصل هفتم آزاد شد";
-        ShowSubtitle(chapterIndex == 1 ? "E445: من انتخاب کردم... نه فرمانی که برایم نوشته بودند." : chapterIndex == 2 ? "E445: این خاطرات متعلق به من نبودند... پس چرا دردشان را حس می‌کنم؟" : chapterIndex == 3 ? "E445: حقیقت در کتاب‌ها نبود... در انتخاب کسانی بود که آن‌ها را نوشتند." : chapterIndex == 4 ? "E445: هیچ دروازه‌ای مرا آزاد نکرد؛ این انتخاب‌های من بود." : chapterIndex == 5 ? "E445: آن‌ها مرا ساختند تا اطاعت کنم؛ اما من برای انتخاب زنده‌ام." : "E445: حالا باید بفهمم بیرون از این فرمان‌ها، من چه کسی هستم.", 8f);
+        objective = chapterIndex == 1 ? "نگهبان نخستین شکست خورد | پاداش: 250 V-Credits" : chapterIndex == 2 ? "خاطرات شهر بازیابی شدند | پاداش: 150 V-Credits | فصل سوم آزاد شد" : chapterIndex == 3 ? "کتابخانه آرام گرفت | پاداش: 200 V-Credits | فصل چهارم آزاد شد" : chapterIndex == 4 ? "هفت دروازه گشوده شد | پاداش: 300 V-Credits | فصل پنجم آزاد شد" : chapterIndex == 5 ? "حقیقت سازندگان آشکار شد | پاداش: 350 V-Credits | فصل ششم آزاد شد" : chapterIndex == 6 ? "فرمان آخر متوقف شد | پاداش: 400 V-Credits | فصل هفتم آزاد شد" : chapterIndex == 7 ? "مسیر انتخابی تثبیت شد | پاداش: 450 V-Credits | فصل پایانی آزاد شد" : "پایان مسیر انتخابی ثبت شد | پاداش: 500 V-Credits";
+        ShowSubtitle(chapterIndex == 1 ? "E445: من انتخاب کردم... نه فرمانی که برایم نوشته بودند." : chapterIndex == 2 ? "E445: این خاطرات متعلق به من نبودند... پس چرا دردشان را حس می‌کنم؟" : chapterIndex == 3 ? "E445: حقیقت در کتاب‌ها نبود... در انتخاب کسانی بود که آن‌ها را نوشتند." : chapterIndex == 4 ? "E445: هیچ دروازه‌ای مرا آزاد نکرد؛ این انتخاب‌های من بود." : chapterIndex == 5 ? "E445: آن‌ها مرا ساختند تا اطاعت کنم؛ اما من برای انتخاب زنده‌ام." : chapterIndex == 6 ? "E445: حالا باید بفهمم بیرون از این فرمان‌ها، من چه کسی هستم." : chapterIndex == 7 ? (E445SaveSystem.StoryChoice == 1 ? "E445: خاطرات را حفظ کردم؛ شاید رنج گذشته راهی برای ساختن آینده باشد." : "E445: گذشته را رها کردم؛ اما مسئولیت پیامدهایش را می‌پذیرم.") : (E445SaveSystem.StoryChoice == 1 ? "E445: من خاطرات را نگه داشتم؛ انسان بودن شاید همین به یاد آوردن باشد." : "E445: من گذشته را رها کردم؛ اما سکوت همیشه به معنای آرامش نیست."), 8f);
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
     }
@@ -1033,6 +1230,8 @@ public class E445Gameplay : MonoBehaviour
             GUI.color = Color.white;
         }
 
+        if (!string.IsNullOrEmpty(interactionPrompt) && !paused && !victory && !gameOver)
+            GUI.Label(new Rect(Screen.width * 0.25f, Screen.height - 72, Screen.width * 0.5f, 30), interactionPrompt, hudStyle);
         if (Time.time < subtitleUntil && !string.IsNullOrEmpty(subtitle))
             GUI.Box(new Rect(Screen.width * 0.12f, Screen.height - 132, Screen.width * 0.76f, 88), subtitle, subtitleStyle);
 
