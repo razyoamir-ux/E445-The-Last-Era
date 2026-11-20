@@ -321,7 +321,10 @@ func _start_world(resume := false) -> void:
     _build_floor()
     _setup_lighting()
     _build_chapter()
-    _spawn_enemies(4 + chapter)
+    if survival:
+        _start_survival_wave()
+    else:
+        _spawn_enemies(4 + chapter)
     _create_hud()
     objective = "هدف: منطقه را پاکسازی کن و به خروجی برس"
     _subtitle(LORE[chapter - 1], 5.0)
@@ -593,9 +596,13 @@ func enemy_killed(enemy) -> void:
     progress["kills"] = int(progress.get("kills", 0)) + 1
     if enemy.boss:
         boss_health = 0
-        progress["bosses"] = int(progress.get("bosses", 0)) + 1
-        _subtitle("نگهبان شکست خورد. مسیر باز شد.", 3.0)
-        _chapter_complete()
+        if survival:
+            progress["survival_best_wave"] = max(int(progress.get("survival_best_wave", 0)), survival_wave)
+            _subtitle("قهرمان موج %d شکست خورد!" % survival_wave, 2.5)
+        else:
+            progress["bosses"] = int(progress.get("bosses", 0)) + 1
+            _subtitle("نگهبان شکست خورد. مسیر باز شد.", 3.0)
+            _chapter_complete()
     _save_game()
 
 func damage_player(amount: float, line: String) -> void:
@@ -705,6 +712,9 @@ func _subtitle(value: String, duration: float) -> void:
     subtitle_time = duration
 func _start_survival_wave() -> void:
     survival_wave += 1
+    boss_health = 0
+    boss_max_health = 0
+    _subtitle("موج بقا %d از ۱۰ — آماده باش!" % survival_wave, 2.5)
     _spawn_enemies(min(3 + survival_wave, 8))
 func _update_survival() -> void:
     if survival and enemies.empty() and survival_wave < 10:
