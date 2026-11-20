@@ -203,6 +203,11 @@ public class E445Gameplay : MonoBehaviour
                 }
                 else if (boss != null && (hit.transform == boss || hit.transform.IsChildOf(boss)))
                 {
+                    if (enemiesRemaining > 0)
+                    {
+                        ShowSubtitle("هسته نگهبان با حضور نگهبانان آرکادیا محافظت می‌شود!", 1.8f);
+                        return;
+                    }
                     bossHealth -= damage * (bossPhase == 1 ? 1f : 0.78f) * E445Progression.DamageMultiplier;
                     ShowSubtitle(weaponNames[weaponIndex] + ": زره نگهبان آسیب دید!", 1.4f);
                     if (bossHealth <= 0) Win();
