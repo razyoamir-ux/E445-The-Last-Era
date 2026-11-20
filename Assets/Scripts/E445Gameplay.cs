@@ -31,6 +31,10 @@ public class E445Gameplay : MonoBehaviour
     private int enemiesRemaining;
     private int weaponIndex = 0;
     private string[] weaponNames = { "شمشیر انرژی", "تفنگ پالس", "شاتگان" };
+    private int pulseAmmo = 120, pulseReserve = 360;
+    private int shotgunAmmo = 24, shotgunReserve = 72;
+    private float reloadTimer;
+    private bool reloading;
 
     public static void Begin()
     {
@@ -141,6 +145,11 @@ public class E445Gameplay : MonoBehaviour
 
         elapsed += Time.deltaTime;
         attackCooldown -= Time.deltaTime;
+        if (reloading)
+        {
+            reloadTimer -= Time.deltaTime;
+            if (reloadTimer <= 0f) FinishReload();
+        }
         dashCooldown -= Time.deltaTime;
         bossAttackCooldown -= Time.deltaTime;
 
@@ -187,10 +196,16 @@ public class E445Gameplay : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.Alpha1)) weaponIndex = 0;
         if (Input.GetKeyDown(KeyCode.Alpha2)) weaponIndex = 1;
         if (Input.GetKeyDown(KeyCode.Alpha3)) weaponIndex = 2;
+        if (Input.GetKeyDown(KeyCode.R)) StartReload();
+        if (reloading) return;
         if (Input.GetMouseButtonDown(0) && attackCooldown <= 0f)
         {
             float range = weaponIndex == 0 ? 3.2f : (weaponIndex == 1 ? 24f : 8f);
             float damage = weaponIndex == 0 ? 45f : (weaponIndex == 1 ? 19f : 72f);
+            if (weaponIndex == 1 && pulseAmmo <= 0) { ShowSubtitle("مهمات تفنگ پالس تمام شد؛ R برای بارگذاری", 1.8f); return; }
+            if (weaponIndex == 2 && shotgunAmmo <= 0) { ShowSubtitle("فشنگ شاتگان تمام شد؛ R برای بارگذاری", 1.8f); return; }
+            if (weaponIndex == 1) pulseAmmo--;
+            if (weaponIndex == 2) shotgunAmmo--;
             attackCooldown = weaponIndex == 0 ? 0.48f : (weaponIndex == 1 ? 0.22f : 0.9f);
             RaycastHit hit;
             if (Physics.Raycast(playerCamera.transform.position, playerCamera.transform.forward, out hit, range))
@@ -236,6 +251,36 @@ public class E445Gameplay : MonoBehaviour
                 }
             }
         }
+    }
+
+    private void StartReload()
+    {
+        if (weaponIndex == 1 && pulseAmmo < 120 && pulseReserve > 0)
+        {
+            reloading = true; reloadTimer = 1.35f;
+            ShowSubtitle("در حال بارگذاری تفنگ پالس...", 1.3f);
+        }
+        else if (weaponIndex == 2 && shotgunAmmo < 24 && shotgunReserve > 0)
+        {
+            reloading = true; reloadTimer = 1.8f;
+            ShowSubtitle("در حال بارگذاری شاتگان...", 1.8f);
+        }
+    }
+
+    private void FinishReload()
+    {
+        if (weaponIndex == 1)
+        {
+            int amount = Mathf.Min(120 - pulseAmmo, pulseReserve);
+            pulseAmmo += amount; pulseReserve -= amount;
+        }
+        else if (weaponIndex == 2)
+        {
+            int amount = Mathf.Min(24 - shotgunAmmo, shotgunReserve);
+            shotgunAmmo += amount; shotgunReserve -= amount;
+        }
+        reloading = false;
+        ShowSubtitle("بارگذاری کامل شد.", 1.2f);
     }
 
     private void UpdateBoss()
@@ -338,7 +383,8 @@ public class E445Gameplay : MonoBehaviour
         }
         GUI.Label(new Rect(22, 18, 350, 30), "E445  |  " + Mathf.CeilToInt(playerHealth) + " HP  |  " + E445Progression.Credits + " V", hudStyle);
         GUI.Label(new Rect(22, 50, 540, 28), objective, hudStyle);
-        GUI.Label(new Rect(22, 82, 300, 26), "سلاح: " + weaponNames[weaponIndex] + " [1/2/3]", hudStyle);
+        string ammoText = weaponIndex == 1 ? " | مهمات: " + pulseAmmo + "/" + pulseReserve : weaponIndex == 2 ? " | مهمات: " + shotgunAmmo + "/" + shotgunReserve : " | بی‌نهایت";
+        GUI.Label(new Rect(22, 82, 480, 26), "سلاح: " + weaponNames[weaponIndex] + ammoText, hudStyle);
         GUI.Label(new Rect(Screen.width / 2 - 5, Screen.height / 2 - 10, 12, 20), "+", hudStyle);
         GUI.Label(new Rect(Screen.width - 300, 18, 270, 28), "نگهبان نخستین", hudStyle);
         GUI.Box(new Rect(Screen.width - 300, 52, 260, 18), "");
@@ -364,7 +410,7 @@ public class E445Gameplay : MonoBehaviour
         }
         else if (!paused)
         {
-            GUI.Label(new Rect(Screen.width - 350, Screen.height - 34, 330, 24), "WASD حرکت | Space پرش | Q جاخالی | 1-3 سلاح | کلیک چپ حمله | راست دفع | Esc مکث", hudStyle);
+            GUI.Label(new Rect(Screen.width - 350, Screen.height - 34, 330, 24), "WASD حرکت | Space پرش | Q جاخالی | 1-3 سلاح | R بارگذاری | کلیک چپ حمله | راست دفع | Esc مکث", hudStyle);
         }
     }
 
