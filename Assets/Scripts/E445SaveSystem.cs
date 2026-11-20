@@ -22,12 +22,18 @@ public static class E445SaveSystem
     private const string StoryChoiceKey = "e445_story_choice";
     private const string EchoMaskPrefix = "e445_echo_mask_";
     private const string EchoRewardPrefix = "e445_echo_reward_";
+    private const string CurrentChapterKey = "e445_current_chapter";
+    private const string CheckpointChapterKey = "e445_checkpoint_chapter";
+    private const string CheckpointXKey = "e445_checkpoint_x";
+    private const string CheckpointZKey = "e445_checkpoint_z";
+    private const string HasCheckpointKey = "e445_has_checkpoint";
 
     public static int SentinelKills { get { return Mathf.Max(0, PlayerPrefs.GetInt(SentinelKillsKey, 0)); } }
     public static int BossWins { get { return Mathf.Max(0, PlayerPrefs.GetInt(BossWinsKey, 0)); } }
     public static int BloodFuelCollected { get { return Mathf.Max(0, PlayerPrefs.GetInt(BloodFuelKey, 0)); } }
     public static int Deaths { get { return Mathf.Max(0, PlayerPrefs.GetInt(DeathsKey, 0)); } }
     public static int UnlockedChapter { get { return Mathf.Clamp(PlayerPrefs.GetInt(UnlockedChapterKey, 1), 1, 8); } }
+    public static int CurrentChapter { get { return Mathf.Clamp(PlayerPrefs.GetInt(CurrentChapterKey, 1), 1, 8); } }
     public static int MemoryFragments { get { return Mathf.Max(0, PlayerPrefs.GetInt(MemoryFragmentsKey, 0)); } }
     public static int ChapterTwoCompletions { get { return Mathf.Max(0, PlayerPrefs.GetInt(ChapterTwoCompletionsKey, 0)); } }
     public static int ChapterThreeCompletions { get { return Mathf.Max(0, PlayerPrefs.GetInt(ChapterThreeCompletionsKey, 0)); } }
@@ -49,6 +55,47 @@ public static class E445SaveSystem
             }
             return total;
         }
+    }
+
+    public static void SetCurrentChapter(int chapter)
+    {
+        PlayerPrefs.SetInt(CurrentChapterKey, Mathf.Clamp(chapter, 1, 8));
+        PlayerPrefs.Save();
+    }
+
+    public static void ClearStoryChoice()
+    {
+        PlayerPrefs.SetInt(StoryChoiceKey, 0);
+        PlayerPrefs.Save();
+    }
+
+    public static void SaveCheckpoint(int chapter, Vector3 position)
+    {
+        PlayerPrefs.SetInt(CheckpointChapterKey, Mathf.Clamp(chapter, 1, 8));
+        PlayerPrefs.SetFloat(CheckpointXKey, position.x);
+        PlayerPrefs.SetFloat(CheckpointZKey, position.z);
+        PlayerPrefs.SetInt(HasCheckpointKey, 1);
+        PlayerPrefs.Save();
+    }
+
+    public static bool TryLoadCheckpoint(int chapter, out Vector3 position)
+    {
+        bool valid = PlayerPrefs.GetInt(HasCheckpointKey, 0) == 1
+            && PlayerPrefs.GetInt(CheckpointChapterKey, 0) == chapter;
+        position = valid
+            ? new Vector3(PlayerPrefs.GetFloat(CheckpointXKey, 0f), 0.1f, PlayerPrefs.GetFloat(CheckpointZKey, 0f))
+            : Vector3.zero;
+        return valid;
+    }
+
+    public static void ClearCheckpoint(int chapter)
+    {
+        if (PlayerPrefs.GetInt(CheckpointChapterKey, 0) != chapter) return;
+        PlayerPrefs.DeleteKey(CheckpointChapterKey);
+        PlayerPrefs.DeleteKey(CheckpointXKey);
+        PlayerPrefs.DeleteKey(CheckpointZKey);
+        PlayerPrefs.DeleteKey(HasCheckpointKey);
+        PlayerPrefs.Save();
     }
 
     public static int GetEchoCacheMask(int chapter)
