@@ -1141,14 +1141,18 @@ public class E445Gameplay : MonoBehaviour
             {
                 Renderer bossRenderer = boss.GetComponent<Renderer>();
                 if (bossRenderer != null) bossRenderer.material.color = new Color(0.38f, 0.08f, 0.11f);
-                bool ranged = distance > 2.5f;
-                float hit = ranged ? (bossPhase == 2 ? 16f : 10f) : (bossPhase == 2 ? 18f : 12f);
-                DamagePlayer(hit, "موج حمله نگهبان نخستین به تو برخورد کرد!", true);
+                float hit = bossWindupRanged ? (bossPhase == 2 ? 16f : 10f) : (bossPhase == 2 ? 18f : 12f);
+                float evadeRange = bossWindupRanged ? 12.5f : 3.2f;
+                if (distance <= evadeRange)
+                    DamagePlayer(hit, "موج حمله نگهبان نخستین به تو برخورد کرد!", true);
+                else
+                    ShowSubtitle("با جاخالی به‌موقع از حمله نگهبان عبور کردی.", 1.4f);
             }
         }
         else if (distance > 2.5f && distance <= 12f && bossAttackCooldown <= 0f)
         {
             bossAttackCooldown = bossPhase == 2 ? 2.4f : 3.2f;
+            bossWindupRanged = true;
             bossWindupTimer = bossPhase == 2 ? 0.72f : 0.9f;
             ShowSubtitle("نگهبان انرژی جمع می‌کند؛ جاخالی بده یا آماده دفع شو!", 1.2f);
         }
@@ -1160,6 +1164,7 @@ public class E445Gameplay : MonoBehaviour
         else if (bossAttackCooldown <= 0f)
         {
             bossAttackCooldown = bossPhase == 2 ? 1.15f : 1.65f;
+            bossWindupRanged = false;
             bossWindupTimer = 0.62f;
             ShowSubtitle("نگهبان برای ضربه نزدیک آماده می‌شود؛ زمان‌بندی دفاع مهم است!", 1.1f);
         }
