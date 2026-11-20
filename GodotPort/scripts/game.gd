@@ -45,6 +45,7 @@ var victory = false
 var survival = false
 var survival_wave = 0
 var difficulty = 1
+var settings = {"quality": 0, "difficulty": 1, "mouse_sensitivity": 1.0}
 var yaw = 0.0
 var pitch = 0.0
 var player_vertical_speed = 0.0
@@ -71,6 +72,9 @@ func _ready() -> void:
     credits = int(progress.get("credits", 0))
     story_choice = int(progress.get("story_choice", 0))
     kills = int(progress.get("kills", 0))
+    difficulty = int(progress.get("difficulty", 1))
+    settings["quality"] = int(progress.get("quality", 0))
+    settings["difficulty"] = difficulty
     _setup_input()
     show_main_menu()
 
@@ -248,9 +252,11 @@ func _show_settings() -> void:
     var panel = VBoxContainer.new()
     menu_layer.add_child(panel)
     _add_label(panel, "تنظیمات", 24)
+    _add_label(panel, "کیفیت فعلی: %s" % ["پایین", "متوسط", "بالا"][int(settings.get("quality", 0))], 18)
     _add_button(panel, "کیفیت پایین", "_set_quality", [0])
     _add_button(panel, "کیفیت متوسط", "_set_quality", [1])
     _add_button(panel, "کیفیت بالا", "_set_quality", [2])
+    _add_label(panel, "سختی فعلی: %s" % ["داستانی", "معمولی", "سخت"][difficulty], 18)
     _add_button(panel, "سختی داستانی", "_set_difficulty", [0])
     _add_button(panel, "سختی معمولی", "_set_difficulty", [1])
     _add_button(panel, "سختی سخت", "_set_difficulty", [2])
@@ -293,9 +299,16 @@ func _buy_upgrade() -> void:
     _show_upgrades()
 
 func _set_quality(value: int) -> void:
-    OS.set_window_size(Vector2(800, 600) if value == 0 else Vector2(1024, 768))
+    settings["quality"] = clamp(value, 0, 2)
+    OS.set_window_size(Vector2(800, 600) if value == 0 else (Vector2(1024, 768) if value == 1 else Vector2(1280, 720)))
+    progress["quality"] = int(settings["quality"])
+    _save_game()
+    _show_settings()
 func _set_difficulty(value: int) -> void:
     difficulty = clamp(value, 0, 2)
+    progress["difficulty"] = difficulty
+    _save_game()
+    _show_settings()
 func _quit_game() -> void:
     get_tree().quit()
 
@@ -445,6 +458,9 @@ func _build_chapter() -> void:
         objective = "هدف: نگهبان سپیده‌دم را شکست بده"
     for i in range(3):
         _spawn_pickup(Vector3(-12 + i * 12, 0.65, 8), "echo", i)
+    _spawn_pickup(Vector3(-18, 0.65, 4), "medkit", 0)
+    _spawn_pickup(Vector3(18, 0.65, 4), "blood", 0)
+    _spawn_pickup(Vector3(0, 0.65, 12), "ammo", 0)
 
 func _make_label_3d(text_value: String, pos: Vector3, color: Color) -> MeshInstance:
     var label_mesh = MeshInstance.new()
@@ -579,6 +595,17 @@ func _interact() -> void:
                 story_choice = 2
                 progress["story_choice"] = 2
                 _subtitle("از زنجیر خاطرات رها می‌شوی", 2.5)
+            elif kind == "medkit":
+                var healed = min(40.0, 100.0 - health)
+                health += healed
+                _subtitle("ترمیم‌گر نانو: %d واحد سلامت بازیابی شد" % int(healed), 2.0)
+            elif kind == "blood":
+                fuel = min(100.0, fuel + 30.0)
+                _subtitle("سلول خون: ۳۰ واحد سوخت دریافت شد", 2.0)
+            elif kind == "ammo":
+                pulse_reserve += 45
+                shotgun_reserve += 12
+                _subtitle("مهمات ذخیره دریافت شد", 2.0)
             pickups.erase(item)
             item.queue_free()
             _save_game()
@@ -682,6 +709,9 @@ func _save_game() -> void:
     progress["current_chapter"] = chapter
     progress["credits"] = credits
     progress["story_choice"] = story_choice
+    progress["difficulty"] = difficulty
+    progress["quality"] = int(settings.get("quality", 0))
+    progress["kills"] = kills
     save_system.save_progress(progress)
     if player != null and is_instance_valid(player):
         save_system.save_checkpoint(chapter, player.translation, health, fuel, weapon,
