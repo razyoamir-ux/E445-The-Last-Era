@@ -79,8 +79,8 @@ func _ready() -> void:
     story_choice = int(progress.get("story_choice", 0))
     kills = int(progress.get("kills", 0))
     echoes_found = int(progress.get("memory_fragments", 0))
-    difficulty = int(progress.get("difficulty", 1))
-    settings["quality"] = int(progress.get("quality", 0))
+    difficulty = clamp(int(progress.get("difficulty", 1)), 0, 2)
+    settings["quality"] = clamp(int(progress.get("quality", 0)), 0, 2)
     settings["difficulty"] = difficulty
     _setup_input()
     show_main_menu()
@@ -789,6 +789,7 @@ func damage_player(amount: float, line: String) -> void:
             if is_instance_valid(enemy) and enemy.boss:
                 enemy.take_damage(24.0)
         return
+    difficulty = clamp(difficulty, 0, 2)
     health -= amount * [0.72, 1.0, 1.35][difficulty]
     _subtitle(line, 1.2)
     if health <= 0:
@@ -845,8 +846,11 @@ func _show_ending_screen() -> void:
     panel.anchor_bottom = 0.8
     menu_layer.add_child(panel)
     _add_label(panel, "E445: THE LAST ERA", 30)
-    _add_label(panel, "E445 به انسان تبدیل شد.", 24)
-    _add_label(panel, "آخرین عصر آغاز می‌شود.", 20)
+    var ending_line = "E445 به انسان تبدیل شد."
+    var choice_line = "خاطرات بشریت را حفظ کردی." if story_choice == 1 else ("از گذشته رها شدی و آینده‌ای تازه ساختی." if story_choice == 2 else "سرنوشت جهان را بدون انتخاب ثبت‌شده به پایان رساندی.")
+    _add_label(panel, ending_line, 24)
+    _add_label(panel, choice_line, 20)
+    _add_label(panel, "آخرین عصر آغاز می‌شود.", 18)
     _add_button(panel, "بازگشت به منوی اصلی", "_return_menu", [])
 
 func _save_game() -> void:
@@ -906,10 +910,18 @@ func _update_survival() -> void:
             survival_intermission -= get_process_delta_time()
             if survival_intermission <= 0.0:
                 _start_survival_wave()
-    elif survival and enemies.empty() and survival_wave >= 10:
+    elif survival and enemies.empty() and survival_wave >= 10 and not finished:
         finished = true
         victory = true
-        _subtitle("میدان بقا پاکسازی شد!", 5.0)
+        Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+        _clear_menu()
+        menu_layer = CanvasLayer.new()
+        add_child(menu_layer)
+        var panel = VBoxContainer.new()
+        menu_layer.add_child(panel)
+        _add_label(panel, "میدان بقا پاکسازی شد!", 28)
+        _add_label(panel, "ده موج را زنده ماندی. رکوردت ثبت شد.", 18)
+        _add_button(panel, "بازگشت به منوی اصلی", "_return_menu", [])
 func _set_story_choice(value: int) -> void:
     story_choice = value
     progress["story_choice"] = value
