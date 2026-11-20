@@ -16,6 +16,7 @@ public static class E445SaveSystem
     private const string ChapterThreeCompletionsKey = "e445_chapter_three_completions";
     private const string ChapterFourCompletionsKey = "e445_chapter_four_completions";
     private const string ChapterFiveCompletionsKey = "e445_chapter_five_completions";
+    private const string ChapterSixCompletionsKey = "e445_chapter_six_completions";
 
     public static int SentinelKills { get { return Mathf.Max(0, PlayerPrefs.GetInt(SentinelKillsKey, 0)); } }
     public static int BossWins { get { return Mathf.Max(0, PlayerPrefs.GetInt(BossWinsKey, 0)); } }
@@ -27,6 +28,7 @@ public static class E445SaveSystem
     public static int ChapterThreeCompletions { get { return Mathf.Max(0, PlayerPrefs.GetInt(ChapterThreeCompletionsKey, 0)); } }
     public static int ChapterFourCompletions { get { return Mathf.Max(0, PlayerPrefs.GetInt(ChapterFourCompletionsKey, 0)); } }
     public static int ChapterFiveCompletions { get { return Mathf.Max(0, PlayerPrefs.GetInt(ChapterFiveCompletionsKey, 0)); } }
+    public static int ChapterSixCompletions { get { return Mathf.Max(0, PlayerPrefs.GetInt(ChapterSixCompletionsKey, 0)); } }
 
     public static void RecordSentinelDefeated()
     {
@@ -75,6 +77,13 @@ public static class E445SaveSystem
     {
         Increment(ChapterFiveCompletionsKey, 1);
         if (UnlockedChapter < 6) PlayerPrefs.SetInt(UnlockedChapterKey, 6);
+        PlayerPrefs.Save();
+    }
+
+    public static void RecordChapterSixComplete()
+    {
+        Increment(ChapterSixCompletionsKey, 1);
+        if (UnlockedChapter < 7) PlayerPrefs.SetInt(UnlockedChapterKey, 7);
         PlayerPrefs.Save();
     }
 
