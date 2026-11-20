@@ -120,7 +120,7 @@ public class E445Gameplay : MonoBehaviour
         if (chapterIndex >= 2 && chapterIndex <= 6 || chapterIndex == 8) SpawnCampaignBoss();
         CreateWeaponViewModel();
         SetupCheckpoint();
-        if (chapterIndex != 7) SetupEchoCaches();
+        if (chapterIndex != 7) { SetupEchoCaches(); SetupChapterMedkits(); }
         ShowSubtitle(chapterIndex == 2 ? "E445: شهر بی‌نام... انگار خاطرات اینجا زنده‌اند." : chapterIndex == 3 ? "E445: کتابخانه فراموش‌شدگان... هر کتاب، خاطره یک زندگی است." : chapterIndex == 4 ? "E445: هفت دروازه... هر کدام یک انتخاب، هر انتخاب بهایی دارد." : chapterIndex == 5 ? "E445: سازندگانم حقیقت را پنهان کردند؛ اینجا رد خون آن‌هاست." : chapterIndex == 6 ? "E445: فرمان آخر فعال شده؛ باید پیش از پاک‌سازی، آن را متوقف کنم." : "E445: اینجا کجاست؟ چرا صدایم... در ذهنم است؟", 5f);
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
@@ -883,6 +883,7 @@ public class E445Gameplay : MonoBehaviour
             : "مسیر رهایی: چهار واحد امنیتی و جلاد سرخ را شکست بده؛ سپس به آینه سرخ برس";
         SpawnCampaignBoss();
         SetupEchoCaches();
+        SetupChapterMedkits();
     }
 
     private void BuildChapterEightWorld()
@@ -955,6 +956,37 @@ public class E445Gameplay : MonoBehaviour
         }
         if (finalChoiceCollected >= 3)
             objective = enemiesRemaining > 0 ? "هدف‌ها کامل شد؛ دشمنان باقی‌مانده را شکست بده" : "به هسته پایانی نزدیک شو";
+    }
+
+    private void SetupChapterMedkits()
+    {
+        if (chapterIndex == 1) return;
+        Vector3[] positions;
+        switch (chapterIndex)
+        {
+            case 2: positions = new[] { new Vector3(-8f, 0.35f, 1f), new Vector3(8f, 0.35f, 18f) }; break;
+            case 3: positions = new[] { new Vector3(-13f, 0.35f, -4f), new Vector3(13f, 0.35f, 10f) }; break;
+            case 4: positions = new[] { new Vector3(-7f, 0.35f, 4f), new Vector3(7f, 0.35f, 24f) }; break;
+            case 5: positions = new[] { new Vector3(-11f, 0.35f, -8f), new Vector3(11f, 0.35f, 20f) }; break;
+            case 6: positions = new[] { new Vector3(-12f, 0.35f, -6f), new Vector3(12f, 0.35f, 17f) }; break;
+            case 7:
+                float lane = E445SaveSystem.StoryChoice == 1 ? -7f : 7f;
+                positions = new[] { new Vector3(lane - 2.5f, 0.35f, 10f), new Vector3(lane + 2.5f, 0.35f, 24f) };
+                break;
+            default: positions = new[] { new Vector3(-12f, 0.35f, 0f), new Vector3(12f, 0.35f, 17f) }; break;
+        }
+
+        medkits = new Transform[positions.Length];
+        for (int i = 0; i < positions.Length; i++)
+        {
+            GameObject kit = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            kit.name = "Emergency Repair Cell";
+            kit.transform.position = positions[i];
+            kit.transform.localScale = new Vector3(0.58f, 0.58f, 0.58f);
+            kit.transform.rotation = Quaternion.Euler(0f, 45f, 0f);
+            SetColor(kit, new Color(0.12f, 0.85f, 0.42f));
+            medkits[i] = kit.transform;
+        }
     }
 
     private void SetupEchoCaches()
