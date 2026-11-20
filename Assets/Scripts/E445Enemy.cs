@@ -1,13 +1,14 @@
 using UnityEngine;
 
 /// <summary>
-/// Lightweight melee AI with readable attack wind-up, hit feedback and difficulty scaling.
-/// No voice lines: all combat feedback is visual or subtitle-based.
+/// Lightweight melee AI with readable attack wind-up, hit feedback and elite phase.
+/// No voice lines: combat feedback is visual or subtitle-based.
 /// </summary>
 public class E445Enemy : MonoBehaviour
 {
     private E445Gameplay game;
     private float health;
+    private float maximumHealth;
     private float damage;
     private float attackRange;
     private float attackInterval;
@@ -15,17 +16,24 @@ public class E445Enemy : MonoBehaviour
     private float windupTimer;
     private float staggerTimer;
     private bool dead;
+    private bool elite;
+    private bool enraged;
     private Renderer bodyRenderer;
     private Color baseColor;
     private bool initialized;
 
-    public void Initialize(E445Gameplay owner, float hp, float hitDamage, float range, float interval)
+    public float CurrentHealth { get { return Mathf.Max(0f, health); } }
+    public float MaximumHealth { get { return Mathf.Max(1f, maximumHealth); } }
+
+    public void Initialize(E445Gameplay owner, float hp, float hitDamage, float range, float interval, bool isElite = false)
     {
         game = owner;
         health = Mathf.Max(1f, hp);
+        maximumHealth = health;
         damage = hitDamage * E445Settings.EnemyDamageMultiplier;
         attackRange = range;
         attackInterval = interval;
+        elite = isElite;
         attackTimer = Random.Range(0.45f, 1.15f);
         bodyRenderer = GetComponent<Renderer>();
         if (bodyRenderer != null) baseColor = bodyRenderer.material.color;
@@ -39,6 +47,18 @@ public class E445Enemy : MonoBehaviour
         Transform player = Camera.main != null ? Camera.main.transform : null;
         if (player == null) return;
 
+        if (elite && !enraged && health <= maximumHealth * 0.5f)
+        {
+            enraged = true;
+            attackInterval *= 0.72f;
+            damage *= 1.22f;
+            if (bodyRenderer != null)
+            {
+                baseColor = Color.Lerp(baseColor, new Color(0.9f, 0.12f, 0.08f), 0.35f);
+                bodyRenderer.material.color = baseColor;
+            }
+        }
+
         if (staggerTimer > 0f)
         {
             staggerTimer -= Time.deltaTime;
@@ -49,6 +69,7 @@ public class E445Enemy : MonoBehaviour
         Vector3 toPlayer = player.position - transform.position;
         toPlayer.y = 0f;
         float distance = toPlayer.magnitude;
+        float moveSpeed = elite ? (enraged ? 2.8f : 2.15f) : (enraged ? 2.1f : 1.65f);
         if (distance > attackRange)
         {
             windupTimer = 0f;
@@ -56,8 +77,8 @@ public class E445Enemy : MonoBehaviour
             if (distance > 0.01f)
             {
                 Vector3 direction = toPlayer.normalized;
-                transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(direction), Time.deltaTime * 4f);
-                transform.position += direction * 1.65f * Time.deltaTime;
+                transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(direction), Time.deltaTime * (elite ? 5f : 4f));
+                transform.position += direction * moveSpeed * Time.deltaTime;
             }
             return;
         }
@@ -66,11 +87,13 @@ public class E445Enemy : MonoBehaviour
         if (windupTimer > 0f)
         {
             windupTimer -= Time.deltaTime;
-            SetFlash(Color.Lerp(baseColor, new Color(1f, 0.12f, 0.08f), 0.75f));
+            float flash = elite && enraged ? 0.95f : 0.75f;
+            SetFlash(Color.Lerp(baseColor, new Color(1f, 0.12f, 0.08f), flash));
             if (windupTimer <= 0f)
             {
                 SetFlash(baseColor);
-                game.DamagePlayer(damage, "ضربه نگهبان به تو برخورد کرد!", false, this);
+                if (distance <= attackRange + 0.6f)
+                    game.DamagePlayer(damage, elite ? "ضربه سنگین نگهبان فصل به تو برخورد کرد!" : "ضربه نگهبان به تو برخورد کرد!", false, this);
                 attackTimer = attackInterval;
             }
         }
@@ -78,10 +101,7 @@ public class E445Enemy : MonoBehaviour
         {
             SetFlash(baseColor);
             if (attackTimer <= 0f)
-            {
-                // A visible warning window makes parry and dodge timing fair.
-                windupTimer = 0.58f;
-            }
+                windupTimer = elite ? (enraged ? 0.48f : 0.72f) : 0.58f;
         }
     }
 
@@ -94,7 +114,7 @@ public class E445Enemy : MonoBehaviour
     {
         if (dead || amount <= 0f) return;
         health -= amount;
-        staggerTimer = 0.1f;
+        staggerTimer = elite ? 0.06f : 0.1f;
         if (health <= 0f)
         {
             dead = true;
