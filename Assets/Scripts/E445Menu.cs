@@ -49,7 +49,7 @@ public class E445Menu : MonoBehaviour
         float y = Mathf.Max(28f, Mathf.Min(Screen.height * 0.25f, Screen.height - 410f));
         if (page == Page.Main)
         {
-            if (MenuButton(x, y, w, "شروع بازی")) { started = true; E445Gameplay.Begin(); }
+            if (MenuButton(x, y, w, "ادامه داستان")) { started = true; E445Gameplay.Begin(E445SaveSystem.CurrentChapter, true); }
             if (MenuButton(x, y += 58, w, "انتخاب فصل‌ها")) page = Page.Chapters;
             if (MenuButton(x, y += 58, w, "زرادخانه")) page = Page.Armory;
             if (MenuButton(x, y += 58, w, "تنظیمات")) page = Page.Settings;
@@ -73,7 +73,7 @@ public class E445Menu : MonoBehaviour
                 if (GUI.Button(new Rect(bx, by, colW, 48), unlocked ? names[i] : "قفل | " + names[i]))
                 {
                     started = true;
-                    E445Gameplay.Begin(chapter);
+                    E445Gameplay.Begin(chapter, false);
                 }
             }
             GUI.enabled = true;
