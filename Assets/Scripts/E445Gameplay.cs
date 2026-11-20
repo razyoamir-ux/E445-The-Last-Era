@@ -27,6 +27,7 @@ public class E445Gameplay : MonoBehaviour
     private string objective = "هدف: نگهبان نخستین را شکست بده";
     private bool gameOver;
     private bool victory;
+    private bool endingAnimationActive;
     private bool paused;
     private GUIStyle hudStyle, subtitleStyle, titleStyle;
     private float elapsed;
@@ -1714,6 +1715,7 @@ public class E445Gameplay : MonoBehaviour
     private void CreateHumanEndingForm()
     {
         if (playerRoot == null) return;
+        endingAnimationActive = true;
 
         Vector3 viewForward = playerCamera != null ? playerCamera.transform.forward : playerRoot.forward;
         Vector3 position = playerCamera != null
@@ -1778,6 +1780,7 @@ public class E445Gameplay : MonoBehaviour
         }
         if (machine != null) Destroy(machine.gameObject);
         if (human != null) human.localScale = Vector3.one;
+        endingAnimationActive = false;
         ShowSubtitle("پوسته ماشین فرو ریخت؛ E445 برای نخستین بار نفس انسان را تجربه می‌کند.", 5f);
     }
 
@@ -1888,7 +1891,11 @@ public class E445Gameplay : MonoBehaviour
             if (GUI.Button(new Rect(Screen.width / 2 - 110, Screen.height / 2 + 84, 220, 38), "بازگشت به منو"))
                 ReturnToMenu();
         }
-        if (victory || gameOver)
+        if (victory && endingAnimationActive)
+        {
+            GUI.Label(new Rect(Screen.width / 2 - 220, 34, 440, 55), "تولد دوباره E445", titleStyle);
+        }
+        else if (victory || gameOver)
         {
             GUI.Box(new Rect(Screen.width / 2 - 220, Screen.height / 2 - 125, 440, 250), "");
             GUI.Label(new Rect(Screen.width / 2 - 200, Screen.height / 2 - 75, 400, 55), victory ? "پیروزی" : "شکست", titleStyle);
