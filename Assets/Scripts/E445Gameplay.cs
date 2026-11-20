@@ -336,9 +336,7 @@ public class E445Gameplay : MonoBehaviour
         if (distance > 2.5f && distance <= 12f && bossAttackCooldown <= 0f)
         {
             bossAttackCooldown = bossPhase == 2 ? 2.4f : 3.2f;
-            playerHealth -= bossPhase == 2 ? 16f : 10f;
-            ShowSubtitle(bossPhase == 2 ? "نگهبان نخستین موج ویرانگر انرژی را رها کرد!" : "نگهبان نخستین: «از موج انرژی من بگریز!»", 2f);
-            if (playerHealth <= 0) Lose();
+            DamagePlayer(bossPhase == 2 ? 16f : 10f, bossPhase == 2 ? "نگهبان نخستین موج ویرانگر انرژی را رها کرد!" : "نگهبان نخستین: «از موج انرژی من بگریز!»");
         }
         else if (distance > 2.5f)
         {
@@ -348,9 +346,7 @@ public class E445Gameplay : MonoBehaviour
         else if (bossAttackCooldown <= 0f)
         {
             bossAttackCooldown = bossPhase == 2 ? 1.15f : 1.65f;
-            playerHealth -= bossPhase == 2 ? 18f : 12f;
-            ShowSubtitle(bossPhase == 2 ? "نگهبان نخستین: «پایان... نزدیک است!»" : "نگهبان نخستین: «زانو بزن، ماشین!»", 2f);
-            if (playerHealth <= 0) Lose();
+            DamagePlayer(bossPhase == 2 ? 18f : 12f, bossPhase == 2 ? "نگهبان نخستین: «پایان... نزدیک است!»" : "نگهبان نخستین: «زانو بزن، ماشین!»");
         }
 
         if (bossHealth <= 130f && bossPhase == 1)
