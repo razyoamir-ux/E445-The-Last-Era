@@ -6,7 +6,7 @@ const CHAPTERS = [
     "صدای بیداری", "شهر بی‌نام", "کتابخانه فراموش‌شدگان", "هفت دروازه",
     "گناه سازندگان", "فرمان آخر", "آن سوی آینه", "آخرین عصر"
 ]
-const LORE = [
+const BOSS_NAMES = [\n    "نگهبان بیداری", "قصاب شهر بی‌نام", "کتابدار خاکستر", "داور هفت مُهر",\n    "معمار گناه", "فرمانده خاموشی", "آینه‌خوار", "نگهبان سپیده‌دم"\n]\nconst LORE = [
     "E445؛ آخرین واحدی که هنوز فرمان بیداری را به یاد دارد.",
     "این شهر نام خود را برای پنهان‌کردن گناه سازندگان دفن کرد.",
     "هر خاطره در این کتابخانه بهای یک زندگی را دارد.",
@@ -611,7 +611,7 @@ func _interact() -> void:
             _save_game()
             return
 
-func enemy_damaged(enemy, amount: float) -> void:
+func is_boss_vulnerable() -> bool:\n    if chapter == 4 or chapter == 5 or chapter == 6:\n        return chapter_progress >= objective_required\n    if chapter == 7:\n        return story_choice != 0\n    return true\n\nfunc enemy_damaged(enemy, amount: float) -> void:
     if enemy != null and enemy.boss:
         boss_health = max(0.0, enemy.health)
         if boss_health > 0.0 and boss_health < boss_max_health * 0.5 and boss_phase == 1:
