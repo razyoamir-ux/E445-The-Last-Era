@@ -1,4 +1,5 @@
 using UnityEngine;
+using System.Collections.Generic;
 
 /// <summary>
 /// First playable E445 prototype: first-person movement, dash, melee combat,
@@ -8,6 +9,7 @@ using UnityEngine;
 public class E445Gameplay : MonoBehaviour
 {
     public static E445Gameplay Instance { get; private set; }
+    private static readonly Dictionary<Color, Material> SharedColorMaterials = new Dictionary<Color, Material>();
 
     private CharacterController controller;
     private Transform playerRoot;
@@ -1076,10 +1078,19 @@ public class E445Gameplay : MonoBehaviour
 
     private void SetColor(GameObject obj, Color color)
     {
-        Renderer r = obj.GetComponent<Renderer>();
-        if (r == null) return;
-        r.material = new Material(Shader.Find("Standard"));
-        r.material.color = color;
+        Renderer renderer = obj.GetComponent<Renderer>();
+        if (renderer == null) return;
+        Material shared;
+        if (!SharedColorMaterials.TryGetValue(color, out shared) || shared == null)
+        {
+            Shader shader = Shader.Find("Standard");
+            if (shader == null) shader = Shader.Find("Diffuse");
+            if (shader == null) return;
+            shared = new Material(shader);
+            shared.color = color;
+            SharedColorMaterials[color] = shared;
+        }
+        renderer.sharedMaterial = shared;
     }
 
     private void SetupCheckpoint()
