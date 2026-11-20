@@ -165,7 +165,7 @@ public class E445Gameplay : MonoBehaviour
             if (boss != null) Destroy(boss.gameObject);
             boss = null;
             E445Enemy[] initialEnemies = FindObjectsOfType<E445Enemy>();
-            for (int i = 0; i < initialEnemies.Length; i++) Destroy(initialEnemies[i].gameObject);
+            for (int i = 0; i < initialEnemies.Length; i++) { initialEnemies[i].enabled = false; Destroy(initialEnemies[i].gameObject); }
             enemiesRemaining = 0;
         }
         else if (chapterIndex >= 2 && chapterIndex <= 6 || chapterIndex == 8) SpawnCampaignBoss();
@@ -180,7 +180,8 @@ public class E445Gameplay : MonoBehaviour
             StartSurvivalWave();
             ShowSubtitle("میدان بقا: ده موج دشمن؛ هر موج سخت‌تر از قبلی. تا آخر دوام بیاور!", 5f);
         }
-        ShowSubtitle(chapterIndex == 2 ? "E445: شهر بی‌نام... انگار خاطرات اینجا زنده‌اند." : chapterIndex == 3 ? "E445: کتابخانه فراموش‌شدگان... هر کتاب، خاطره یک زندگی است." : chapterIndex == 4 ? "E445: هفت دروازه... هر کدام یک انتخاب، هر انتخاب بهایی دارد." : chapterIndex == 5 ? "E445: سازندگانم حقیقت را پنهان کردند؛ اینجا رد خون آن‌هاست." : chapterIndex == 6 ? "E445: فرمان آخر فعال شده؛ باید پیش از پاک‌سازی، آن را متوقف کنم." : "E445: اینجا کجاست؟ چرا صدایم... در ذهنم است؟", 5f);
+        if (survivalMode) ShowSubtitle("میدان بقا: ده موج دشمن؛ هر موج سخت‌تر از قبلی. تا آخر دوام بیاور!", 5f);
+        else ShowSubtitle(chapterIndex == 2 ? "E445: شهر بی‌نام... انگار خاطرات اینجا زنده‌اند." : chapterIndex == 3 ? "E445: کتابخانه فراموش‌شدگان... هر کتاب، خاطره یک زندگی است." : chapterIndex == 4 ? "E445: هفت دروازه... هر کدام یک انتخاب، هر انتخاب بهایی دارد." : chapterIndex == 5 ? "E445: سازندگانم حقیقت را پنهان کردند؛ اینجا رد خون آن‌هاست." : chapterIndex == 6 ? "E445: فرمان آخر فعال شده؛ باید پیش از پاک‌سازی، آن را متوقف کنم." : "E445: اینجا کجاست؟ چرا صدایم... در ذهنم است؟", 5f);
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
     }
@@ -2136,7 +2137,7 @@ public class E445Gameplay : MonoBehaviour
             GUI.Box(new Rect(Screen.width / 2 - 220, Screen.height / 2 - 125, 440, 250), "");
             GUI.Label(new Rect(Screen.width / 2 - 200, Screen.height / 2 - 75, 400, 55), victory ? "پیروزی" : "شکست", titleStyle);
             GUI.Label(new Rect(Screen.width / 2 - 200, Screen.height / 2 - 15, 400, 35), victory ? "فصل با موفقیت تمام شد" : "برای تلاش دوباره فصل را شروع کن", hudStyle);
-            if (gameOver && respawnsRemaining > 0 && GUI.Button(new Rect(Screen.width / 2 - 170, Screen.height / 2 + 28, 160, 40), "ادامه از ایستگاه"))
+            if (gameOver && respawnsRemaining > 0 && GUI.Button(new Rect(Screen.width / 2 - 170, Screen.height / 2 + 28, 160, 40), survivalMode ? "ادامه در میدان" : "ادامه از ایستگاه"))
                 RespawnAtCheckpoint();
             if (GUI.Button(new Rect(Screen.width / 2 - 170, Screen.height / 2 + 76, 160, 40), "تکرار فصل")) RestartChapter();
             if (GUI.Button(new Rect(Screen.width / 2 + 10, Screen.height / 2 + 76, 160, 40), "بازگشت به منو")) ReturnToMenu();
