@@ -1065,7 +1065,7 @@ public class E445Gameplay : MonoBehaviour
 
     private void UpdateBoss()
     {
-        if (boss == null) return;
+        if (victory || gameOver || boss == null) return;
         float distance = Vector3.Distance(boss.position, playerRoot.position);
         Vector3 flat = playerRoot.position - boss.position;
         flat.y = 0;
@@ -1217,8 +1217,13 @@ public class E445Gameplay : MonoBehaviour
 
         // A deliberately low-poly human silhouette keeps the ending lightweight.
         GameObject human = new GameObject("E445 Human Form - Final Scene");
-        human.transform.position = playerRoot.position + playerRoot.forward * 2.8f;
-        human.transform.rotation = Quaternion.LookRotation(-playerRoot.forward, Vector3.up);
+        Vector3 viewForward = playerCamera != null ? playerCamera.transform.forward : playerRoot.forward;
+        Vector3 humanPosition = playerCamera != null
+            ? playerCamera.transform.position + viewForward * 3f
+            : playerRoot.position + viewForward * 3f;
+        humanPosition.y = playerRoot.position.y;
+        human.transform.position = humanPosition;
+        human.transform.rotation = Quaternion.LookRotation(playerRoot.position - humanPosition, Vector3.up);
 
         Color skin = new Color(0.72f, 0.53f, 0.39f);
         Color clothing = E445SaveSystem.StoryChoice == 1
