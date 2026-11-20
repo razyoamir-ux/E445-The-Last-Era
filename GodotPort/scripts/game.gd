@@ -168,6 +168,8 @@ func show_main_menu() -> void:
     _add_button(panel, "ادامه داستان", "_continue_game", [])
     _add_button(panel, "انتخاب فصل", "_chapter_select", [])
     _add_button(panel, "میدان بقا", "_start_survival", [])
+    _add_button(panel, "ارتقای سلاح", "_show_upgrades", [])
+    _add_button(panel, "آمار", "_show_stats", [])
     _add_button(panel, "تنظیمات", "_show_settings", [])
     _add_button(panel, "خروج", "_quit_game", [])
 
@@ -248,6 +250,42 @@ func _show_settings() -> void:
     _add_button(panel, "سختی معمولی", "_set_difficulty", [1])
     _add_button(panel, "سختی سخت", "_set_difficulty", [2])
     _add_button(panel, "بازگشت", "show_main_menu", [])
+
+
+func _show_upgrades() -> void:
+    _clear_menu()
+    menu_layer = CanvasLayer.new()
+    add_child(menu_layer)
+    var panel = VBoxContainer.new()
+    panel.anchor_left = 0.2
+    panel.anchor_right = 0.8
+    panel.anchor_top = 0.2
+    panel.anchor_bottom = 0.8
+    menu_layer.add_child(panel)
+    var level = int(progress.get("weapon_level", 0))
+    var cost = 100 + level * 125
+    _add_label(panel, "ارتقای سلاح | سطح %d از ۵" % level, 22)
+    _add_label(panel, "اعتبار: %d V-Credits" % credits, 18)
+    if level < 5:
+        _add_button(panel, "افزایش آسیب سلاح‌ها — %d اعتبار" % cost, "_buy_upgrade", [])
+    else:
+        _add_label(panel, "تمام ارتقاها کامل شده‌اند", 18)
+    _add_button(panel, "بازگشت", "show_main_menu", [])
+
+func _buy_upgrade() -> void:
+    var level = int(progress.get("weapon_level", 0))
+    if level >= 5:
+        _subtitle("ارتقا به حداکثر رسیده است", 2.0)
+        return
+    var cost = 100 + level * 125
+    if credits < cost:
+        _subtitle("V-Credits کافی نیست", 2.0)
+        return
+    credits -= cost
+    progress["weapon_level"] = level + 1
+    _save_game()
+    _subtitle("سلاح ارتقا یافت؛ آسیب بیشتر شد!", 2.0)
+    _show_upgrades()
 
 func _set_quality(value: int) -> void:
     OS.set_window_size(Vector2(800, 600) if value == 0 else Vector2(1024, 768))
@@ -376,6 +414,8 @@ func _spawn_enemies(count: int) -> void:
     enemies.append(boss)
     boss_health = 240 + chapter * 35
     boss_max_health = boss_health
+    boss_phase = 1
+    _subtitle("باس منطقه: " + BOSS_NAMES[chapter - 1], 4.0)
 
 func _spawn_pickup(pos: Vector3, kind: String, index: int) -> void:
     var area = Area.new()
@@ -442,10 +482,10 @@ func _attack() -> void:
         var amount = 36.0 if weapon == 0 else (22.0 if weapon == 1 else 55.0)
         var boost = 1.75 if overdrive_time > 0.0 else 1.0
         result.collider.take_damage(amount * boost * (1.0 + float(progress.get("weapon_level", 0)) * 0.18))
-        if weapon == 1:
-            pulse_ammo -= 1
-        elif weapon == 2:
-            shotgun_ammo -= 1
+    if weapon == 1:
+        pulse_ammo -= 1
+    elif weapon == 2:
+        shotgun_ammo -= 1
 
 func _reload() -> void:
     if weapon == 1 and pulse_reserve > 0:
