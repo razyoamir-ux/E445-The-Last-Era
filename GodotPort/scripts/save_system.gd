@@ -26,7 +26,7 @@ func load_progress() -> Dictionary:
     var result = {}
     for key in ["unlocked_chapter", "current_chapter", "story_choice", "credits",
             "weapon_level", "kills", "bosses", "deaths", "memory_fragments",
-            "survival_best_wave", "echo_trial_count"]:
+            "survival_best_wave", "echo_trial_count", "difficulty", "quality"]:
         result[key] = cfg.get_value("progress", key, 1 if key in ["unlocked_chapter", "current_chapter"] else 0)
     return result
 
