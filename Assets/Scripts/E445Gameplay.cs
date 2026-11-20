@@ -28,6 +28,7 @@ public class E445Gameplay : MonoBehaviour
     private float elapsed;
     private int bossPhase = 1;
     private bool bossRewardGranted;
+    private int enemiesRemaining;
 
     public static void Begin()
     {
@@ -98,6 +99,20 @@ public class E445Gameplay : MonoBehaviour
         enemy.transform.localScale = new Vector3(1.65f, 1.45f, 1.65f);
         SetColor(enemy, new Color(0.38f, 0.08f, 0.11f));
         boss = enemy.transform;
+
+        // Three lightweight sentinels make the arena a combat encounter, not only a boss room.
+        Vector3[] sentinelPositions = { new Vector3(-7f, 1f, 1f), new Vector3(7f, 1f, 1f), new Vector3(0f, 1f, 11f) };
+        for (int i = 0; i < sentinelPositions.Length; i++)
+        {
+            GameObject sentinel = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            sentinel.name = "Arcadia Sentinel " + (i + 1);
+            sentinel.transform.position = sentinelPositions[i];
+            sentinel.transform.localScale = new Vector3(0.8f, 1f, 0.8f);
+            SetColor(sentinel, new Color(0.12f, 0.42f, 0.48f));
+            E445Enemy ai = sentinel.AddComponent<E445Enemy>();
+            ai.Initialize(this, 65f, 7f, 1.8f, 2.1f);
+            enemiesRemaining++;
+        }
 
         GameObject core = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         core.name = "Guardian Core";
@@ -173,7 +188,9 @@ public class E445Gameplay : MonoBehaviour
             RaycastHit hit;
             if (Physics.Raycast(playerCamera.transform.position, playerCamera.transform.forward, out hit, 3.2f))
             {
-                if (boss != null && (hit.transform == boss || hit.transform.IsChildOf(boss)))
+                E445Enemy target = hit.transform.GetComponent<E445Enemy>();
+                if (target != null) target.TakeDamage(45f * E445Progression.DamageMultiplier);
+                else if (boss != null && (hit.transform == boss || hit.transform.IsChildOf(boss)))
                 {
                     bossHealth -= (bossPhase == 1 ? 34f : 25f) * E445Progression.DamageMultiplier;
                     ShowSubtitle("E445: این زره... ترک برداشت!", 2.2f);
@@ -225,6 +242,22 @@ public class E445Gameplay : MonoBehaviour
             ShowSubtitle("نگهبان نخستین: «پس... هنوز چیزی درونت بیدار است!»", 3.5f);
             objective = "هدف: از فاز دوم نگهبان جان سالم به در ببر";
         }
+    }
+
+    public void DamagePlayer(float amount, string line)
+    {
+        if (gameOver || victory) return;
+        playerHealth -= amount;
+        ShowSubtitle(line, 1.7f);
+        if (playerHealth <= 0f) Lose();
+    }
+
+    public void OnSentinelKilled()
+    {
+        enemiesRemaining = Mathf.Max(0, enemiesRemaining - 1);
+        E445Progression.AddCredits(35);
+        objective = enemiesRemaining > 0 ? "هدف: نگهبانان باقی‌مانده را شکست بده (" + enemiesRemaining + ")" : "نگهبانان نابود شدند؛ به سراغ نگهبان نخستین برو";
+        ShowSubtitle("نگهبان آرکادیا نابود شد: +35 V-Credits", 2f);
     }
 
     private void ShowSubtitle(string line, float duration)
