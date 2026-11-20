@@ -204,16 +204,98 @@ func _show_pause_menu() -> void:
     _add_button(panel, "ذخیره", "_save_game", [])
     _add_button(panel, "بازگشت به منو", "_return_menu", [])
 
+func _prepare_menu_panel(panel) -> void:
+    if panel.has_meta("e445_styled"):
+        return
+    panel.set_meta("e445_styled", true)
+    panel.anchor_left = 0.22
+    panel.anchor_right = 0.78
+    panel.anchor_top = 0.055
+    panel.anchor_bottom = 0.945
+    panel.margin_left = 22
+    panel.margin_right = -22
+    panel.margin_top = 18
+    panel.margin_bottom = -18
+    panel.rect_min_size = Vector2(420, 0)
+    panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    panel.add_constant_override("separation", 8)
+
+    var backdrop = ColorRect.new()
+    backdrop.color = Color(0.008, 0.014, 0.027, 1.0)
+    backdrop.anchor_right = 1.0
+    backdrop.anchor_bottom = 1.0
+    backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    menu_layer.add_child(backdrop)
+    menu_layer.move_child(backdrop, 0)
+
+    var card = Panel.new()
+    card.anchor_left = 0.22
+    card.anchor_right = 0.78
+    card.anchor_top = 0.055
+    card.anchor_bottom = 0.945
+    card.margin_left = 0
+    card.margin_right = 0
+    card.margin_top = 0
+    card.margin_bottom = 0
+    var card_style = StyleBoxFlat.new()
+    card_style.bg_color = Color(0.025, 0.045, 0.075, 0.97)
+    card_style.border_color = Color(0.08, 0.72, 0.86, 0.9)
+    card_style.set_border_width_all(2)
+    card_style.set_corner_radius_all(8)
+    card_style.shadow_color = Color(0.0, 0.0, 0.0, 0.55)
+    card_style.shadow_size = 12
+    card.add_stylebox_override("panel", card_style)
+    card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    menu_layer.add_child(card)
+    menu_layer.move_child(card, 1)
+    menu_layer.move_child(panel, menu_layer.get_child_count() - 1)
+
 func _add_label(parent, value: String, size: int) -> void:
+    if parent is VBoxContainer:
+        _prepare_menu_panel(parent)
     var label = Label.new()
     label.text = value
     label.align = Label.ALIGN_CENTER
+    label.valign = Label.VALIGN_CENTER
+    label.rect_min_size = Vector2(0, max(30, size + 12))
+    label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    label.add_color_override("font_color", Color(0.86, 0.94, 1.0))
+    label.add_color_override("font_color_shadow", Color(0.0, 0.0, 0.0, 0.9))
+    label.add_constant_override("shadow_offset_x", 1)
+    label.add_constant_override("shadow_offset_y", 2)
     parent.add_child(label)
 
 func _add_button(parent, value: String, method_name: String, arguments: Array = []) -> void:
     var button = Button.new()
     button.text = value
-    button.rect_min_size = Vector2(0, 42)
+    button.align = Button.ALIGN_CENTER
+    button.rect_min_size = Vector2(0, 44)
+    button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    button.focus_mode = Control.FOCUS_ALL
+    var normal = StyleBoxFlat.new()
+    normal.bg_color = Color(0.055, 0.105, 0.15, 1.0)
+    normal.border_color = Color(0.08, 0.48, 0.62, 1.0)
+    normal.set_border_width_all(1)
+    normal.set_corner_radius_all(5)
+    normal.content_margin_left = 12
+    normal.content_margin_right = 12
+    var hover = StyleBoxFlat.new()
+    hover.bg_color = Color(0.08, 0.25, 0.32, 1.0)
+    hover.border_color = Color(0.15, 0.9, 1.0, 1.0)
+    hover.set_border_width_all(2)
+    hover.set_corner_radius_all(5)
+    var pressed = StyleBoxFlat.new()
+    pressed.bg_color = Color(0.12, 0.34, 0.39, 1.0)
+    pressed.border_color = Color(0.35, 0.95, 1.0, 1.0)
+    pressed.set_border_width_all(2)
+    pressed.set_corner_radius_all(5)
+    button.add_stylebox_override("normal", normal)
+    button.add_stylebox_override("hover", hover)
+    button.add_stylebox_override("pressed", pressed)
+    button.add_stylebox_override("focus", hover)
+    button.add_color_override("font_color", Color(0.88, 0.96, 1.0))
+    button.add_color_override("font_color_hover", Color(1.0, 1.0, 1.0))
+    button.add_color_override("font_color_pressed", Color(1.0, 1.0, 1.0))
     button.connect("pressed", self, "_call_menu_method", [method_name, arguments])
     parent.add_child(button)
 
@@ -547,24 +629,36 @@ func _create_hud() -> void:
     var top = Label.new()
     top.rect_position = Vector2(12, 10)
     top.rect_size = Vector2(780, 30)
+    top.add_color_override("font_color", Color(0.78, 0.94, 1.0))
+    top.add_color_override("font_color_shadow", Color(0.0, 0.0, 0.0, 1.0))
+    top.add_constant_override("shadow_offset_x", 1)
+    top.add_constant_override("shadow_offset_y", 1)
     hud.add_child(top)
     hud_label = top
     var sub = Label.new()
-    sub.rect_position = Vector2(120, 520)
-    sub.rect_size = Vector2(560, 50)
+    sub.rect_position = Vector2(70, 500)
+    sub.rect_size = Vector2(660, 64)
     sub.align = Label.ALIGN_CENTER
+    sub.valign = Label.VALIGN_CENTER
+    sub.autowrap = true
+    sub.add_color_override("font_color", Color(1.0, 0.82, 0.58))
+    sub.add_color_override("font_color_shadow", Color(0.0, 0.0, 0.0, 1.0))
     hud.add_child(sub)
     subtitle_label = sub
     var bossbar = Label.new()
-    bossbar.rect_position = Vector2(280, 45)
-    bossbar.rect_size = Vector2(240, 25)
+    bossbar.rect_position = Vector2(250, 44)
+    bossbar.rect_size = Vector2(300, 28)
     bossbar.align = Label.ALIGN_CENTER
+    bossbar.add_color_override("font_color", Color(1.0, 0.28, 0.3))
+    bossbar.add_color_override("font_color_shadow", Color(0.0, 0.0, 0.0, 1.0))
     hud.add_child(bossbar)
     boss_label = bossbar
     var cross = Label.new()
     cross.text = "+"
-    cross.rect_position = Vector2(396, 290)
-    cross.rect_size = Vector2(20, 20)
+    cross.rect_position = Vector2(390, 280)
+    cross.rect_size = Vector2(20, 30)
+    cross.align = Label.ALIGN_CENTER
+    cross.add_color_override("font_color", Color(0.45, 0.95, 1.0))
     hud.add_child(cross)
 
 func _attack() -> void:
