@@ -292,7 +292,14 @@ public class E445Gameplay : MonoBehaviour
         if (flat.sqrMagnitude > 0.01f)
             boss.rotation = Quaternion.Slerp(boss.rotation, Quaternion.LookRotation(flat), Time.deltaTime * 2.4f);
 
-        if (distance > 2.5f)
+        if (distance > 2.5f && distance <= 12f && bossAttackCooldown <= 0f)
+        {
+            bossAttackCooldown = bossPhase == 2 ? 2.4f : 3.2f;
+            playerHealth -= bossPhase == 2 ? 16f : 10f;
+            ShowSubtitle(bossPhase == 2 ? "نگهبان نخستین موج ویرانگر انرژی را رها کرد!" : "نگهبان نخستین: «از موج انرژی من بگریز!»", 2f);
+            if (playerHealth <= 0) Lose();
+        }
+        else if (distance > 2.5f)
         {
             Vector3 direction = flat.normalized;
             boss.position += direction * (bossPhase == 2 ? 2.15f : 1.45f) * Time.deltaTime;
