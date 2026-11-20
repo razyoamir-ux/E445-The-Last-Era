@@ -16,3 +16,5 @@ environment/default_clear_color=Color(0.015, 0.02, 0.035, 1)
 window/size/width=800
 window/size/height=600
 window/size/resizable=false
+
+; Startup smoke test enabled in CI
