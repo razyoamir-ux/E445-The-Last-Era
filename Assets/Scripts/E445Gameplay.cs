@@ -289,6 +289,7 @@ public class E445Gameplay : MonoBehaviour
         ai.Initialize(this, hp, damage, 2.8f, 2.1f, true);
         campaignBoss = elite.transform;
         enemiesRemaining++;
+        if (E445Audio.Instance != null) E445Audio.Instance.PlayBossArrival();
         ShowSubtitle(bossName + " وارد میدان شد. هسته‌اش را هدف بگیر؛ حمله‌هایش را دفع کن.", 4.5f);
     }
 
@@ -1105,6 +1106,7 @@ public class E445Gameplay : MonoBehaviour
                 bloodFuel -= DashFuelCost;
                 Vector3 dash = move.sqrMagnitude > 0.1f ? move : playerRoot.forward;
                 controller.Move(dash.normalized * 6.5f);
+                if (E445Audio.Instance != null) E445Audio.Instance.PlayDash();
                 dashCooldown = 1.0f;
                 ShowSubtitle("سوخت خون مصرف شد: جهش تقویت‌شده!", 1.1f);
             }
@@ -1126,6 +1128,7 @@ public class E445Gameplay : MonoBehaviour
                     continue;
                 }
                 playerHealth = Mathf.Min(100f, playerHealth + 35f);
+                if (E445Audio.Instance != null) E445Audio.Instance.PlayPickup();
                 Destroy(medkits[i].gameObject);
                 medkits[i] = null;
                 ShowSubtitle("سلول ترمیم جذب شد: +35 سلامتی", 1.8f);
@@ -1151,6 +1154,7 @@ public class E445Gameplay : MonoBehaviour
             if (weaponIndex == 2) shotgunAmmo--;
             attackCooldown = weaponIndex == 0 ? 0.48f : (weaponIndex == 1 ? 0.22f : 0.9f);
             RaycastHit hit;
+            if (E445Audio.Instance != null) E445Audio.Instance.PlayWeaponPulse();
             if (Physics.Raycast(playerCamera.transform.position, playerCamera.transform.forward, out hit, range))
             {
                 E445Enemy target = hit.transform.GetComponent<E445Enemy>();
@@ -1276,6 +1280,7 @@ public class E445Gameplay : MonoBehaviour
         {
             parryWindowTimer = 0f;
             playerHealth = Mathf.Min(100f, playerHealth + 4f);
+            if (E445Audio.Instance != null) E445Audio.Instance.PlayParry();
             if (attacker != null)
             {
                 attacker.TakeDamage(42f * E445Progression.DamageMultiplier);
@@ -1347,6 +1352,7 @@ public class E445Gameplay : MonoBehaviour
         int gained = Mathf.RoundToInt(bloodFuel - before);
         if (gained <= 0) return false;
         E445SaveSystem.RecordBloodFuel(gained);
+        if (E445Audio.Instance != null) E445Audio.Instance.PlayPickup();
         ShowSubtitle("جوهره خون جذب شد: +" + gained + " سوخت خونی", 1.7f);
         return true;
     }
