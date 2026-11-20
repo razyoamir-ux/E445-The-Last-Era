@@ -23,8 +23,14 @@ func _run_gameplay_startup_test() -> void:
         failures.append("Gameplay camera is not current")
     if game.hud == null or not is_instance_valid(game.hud):
         failures.append("Gameplay HUD was not created")
-    if game.get_node_or_null("WorldEnvironment") == null:
-        failures.append("World environment was not created")
+
+    var environment_found = false
+    for child in game.get_children():
+        if child is WorldEnvironment and child.environment != null:
+            environment_found = true
+            break
+    if not environment_found:
+        failures.append("WorldEnvironment node with an Environment resource was not created")
 
     if not failures.empty():
         for failure in failures:
@@ -32,5 +38,5 @@ func _run_gameplay_startup_test() -> void:
         quit(1)
         return
 
-    print("E445 gameplay startup test passed: player, active camera, HUD and environment exist.")
+    print("E445 gameplay startup test passed: player, active camera, HUD and world environment exist.")
     quit(0)
