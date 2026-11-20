@@ -424,9 +424,14 @@ func _start_world(resume := false) -> void:
     add_child(player)
     player.translation = Vector3(0, 1, 0)
     camera = Camera.new()
+    camera.name = "PlayerCamera"
     camera.translation = Vector3(0, 0.55, 0)
-    camera.current = true
+    camera.fov = 75.0
+    camera.near = 0.05
+    camera.far = 220.0
     player.add_child(camera)
+    camera.make_current()
+    camera.current = true
     _build_floor()
     _setup_lighting()
     _build_chapter()
@@ -455,15 +460,13 @@ func _setup_lighting() -> void:
     var world = WorldEnvironment.new()
     var environment = Environment.new()
     environment.background_mode = Environment.BG_COLOR
-    environment.background_color = Color(0.012, 0.018, 0.03)
-    environment.ambient_light_color = Color(0.48, 0.53, 0.62)
-    environment.ambient_light_energy = 0.9
-    environment.fog_enabled = true
-    environment.fog_color = Color(0.025, 0.045, 0.075)
-    environment.fog_depth_begin = 24.0
-    environment.fog_depth_end = 78.0
+    environment.background_color = Color(0.025, 0.035, 0.055)
+    environment.ambient_light_color = Color(0.62, 0.68, 0.78)
+    environment.ambient_light_energy = 1.0
+    environment.fog_enabled = false
     world.environment = environment
     add_child(world)
+    VisualServer.set_default_clear_color(Color(0.025, 0.035, 0.055))
     var sun = DirectionalLight.new()
     sun.rotation_degrees = Vector3(-48, -32, 0)
     sun.light_color = Color(0.62, 0.72, 0.9)
