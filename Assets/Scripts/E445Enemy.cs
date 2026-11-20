@@ -94,13 +94,18 @@ public class E445Enemy : MonoBehaviour
             if (windupTimer <= 0f)
             {
                 SetFlash(baseColor);
-                bool hitPlayer = rangedWindup ? distance <= 10.5f : distance <= attackRange + 0.6f;
-                if (hitPlayer)
-                    game.DamagePlayer(damage * (rangedWindup ? 0.85f : 1f),
-                        elite ? (rangedWindup ? "موج انرژی باس به تو برخورد کرد!" : "ضربه سنگین نگهبان فصل به تو برخورد کرد!") : "ضربه نگهبان به تو برخورد کرد!",
-                        false, this);
+                if (rangedWindup)
+                {
+                    game.LaunchBossProjectile(this, damage * 0.85f, transform.position + Vector3.up * 1.25f);
+                }
+                else if (distance <= attackRange + 0.6f)
+                {
+                    game.DamagePlayer(damage, elite ? "ضربه سنگین نگهبان فصل به تو برخورد کرد!" : "ضربه نگهبان به تو برخورد کرد!", false, this);
+                }
                 else if (elite)
-                    game.ShowCombatMessage("با جاخالی به‌موقع از موج انرژی باس فرار کردی.");
+                {
+                    game.ShowCombatMessage("با جاخالی به‌موقع از ضربه نزدیک باس فرار کردی.");
+                }
                 rangedWindup = false;
                 attackTimer = attackInterval;
             }
