@@ -69,3 +69,11 @@ This is still a source prototype. It has not yet been imported, compiled, or tes
 - The Q dash consumes 20 blood fuel and performs a stronger burst. If the tank is empty, the dash is unavailable until more blood essence is collected.
 - Press F to spend 35 blood fuel on an 8-second Blood Overdrive: movement speed increases by 35% and weapon damage by 75%.
 - Blood fuel is capped at 100; the HUD shows the reserve and active overdrive countdown.
+
+
+### Offline campaign save data
+
+- A lightweight PlayerPrefs save system now tracks total Arcadia sentinels defeated, blood fuel collected, boss victories, and player defeats.
+- Defeating the First Guardian unlocks campaign chapter 2 in the local save data.
+- All statistics and unlocks remain on the player's computer; no account, network connection, or server is required.
+- This is persistence infrastructure only: chapter 2 is marked unlocked, but its playable level and story content have not yet been implemented.
