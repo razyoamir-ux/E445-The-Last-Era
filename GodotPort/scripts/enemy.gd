@@ -62,6 +62,9 @@ func _physics_process(delta: float) -> void:
     var distance = offset.length()
     if distance > attack_range:
         var direction = offset.normalized()
+        if boss and distance < 18.0 and attack_timer <= 0.0:
+            attack_timer = 2.2 if not enraged else 1.45
+            call_deferred("_finish_attack")
         velocity = direction * move_speed
         move_and_slide(velocity, Vector3.UP)
         if direction.length_squared() > 0.01:
@@ -76,14 +79,17 @@ func _finish_attack() -> void:
     if dead or game == null or game.paused or game.finished:
         return
     var d = global_transform.origin.distance_to(game.player.global_transform.origin)
-    if d <= attack_range + 0.8:
-        game.damage_player(damage, "نگهبان به E445 ضربه زد")
+    if d <= attack_range + 0.8 or (boss and d < 19.0):
+        var hit_damage = damage * (0.72 if boss and d > attack_range + 0.8 else 1.0)
+        game.damage_player(hit_damage, "نگهبان به E445 ضربه زد")
 
 func take_damage(amount: float) -> void:
     if dead:
         return
     health -= amount
     stagger = 0.16
+    if game != null:
+        game.enemy_damaged(self, amount)
     if health <= 0.0:
         dead = true
         if game != null:
