@@ -1178,20 +1178,24 @@ public class E445Gameplay : MonoBehaviour
         }
     }
 
-    public void DamagePlayer(float amount, string line, bool bossSource = false)
+    public void DamagePlayer(float amount, string line, bool bossSource = false, E445Enemy attacker = null)
     {
         if (gameOver || victory) return;
         if (parryWindowTimer > 0f)
         {
             parryWindowTimer = 0f;
             playerHealth = Mathf.Min(100f, playerHealth + 4f);
+            if (attacker != null)
+            {
+                attacker.TakeDamage(42f * E445Progression.DamageMultiplier);
+            }
             if (bossSource && boss != null)
             {
                 bossHealth = Mathf.Max(0f, bossHealth - 24f * E445Progression.DamageMultiplier);
                 bossAttackCooldown = Mathf.Max(bossAttackCooldown, 1.25f);
                 if (bossHealth <= 0f) { Win(); return; }
             }
-            ShowSubtitle("دفع دقیق! ضربه خنثی شد و ضدحمله اجرا شد.", 1.6f);
+            ShowSubtitle(attacker != null ? "دفع دقیق! ضدحمله به نگهبان برخورد کرد." : "دفع دقیق! ضربه خنثی شد و ضدحمله اجرا شد.", 1.6f);
             return;
         }
         playerHealth -= amount;
