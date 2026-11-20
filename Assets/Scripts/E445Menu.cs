@@ -51,6 +51,7 @@ public class E445Menu : MonoBehaviour
         {
             if (MenuButton(x, y, w, "ادامه داستان")) { started = true; E445Gameplay.Begin(E445SaveSystem.CurrentChapter, true); }
             if (MenuButton(x, y += 58, w, "انتخاب فصل‌ها")) page = Page.Chapters;
+            if (MenuButton(x, y += 58, w, "میدان بقا | ۱۰ موج")) { started = true; E445Gameplay.BeginSurvival(); }
             if (MenuButton(x, y += 58, w, "زرادخانه")) page = Page.Armory;
             if (MenuButton(x, y += 58, w, "تنظیمات")) page = Page.Settings;
             if (MenuButton(x, y += 58, w, "آمار و دستاوردها")) page = Page.Statistics;
@@ -116,7 +117,7 @@ public class E445Menu : MonoBehaviour
         }
         else if (page == Page.Statistics)
         {
-            GUI.Box(new Rect(x, y, w, 340), "گزارش مأموریت E445");
+            GUI.Box(new Rect(x, y, w, 370), "گزارش مأموریت E445");
             GUI.Label(new Rect(x + 24, y + 48, w - 48, 26), "دشمنان نابودشده: " + E445SaveSystem.SentinelKills, label);
             GUI.Label(new Rect(x + 24, y + 82, w - 48, 26), "باس‌های شکست‌خورده: " + E445SaveSystem.BossWins, label);
             GUI.Label(new Rect(x + 24, y + 116, w - 48, 26), "جوهره خون جذب‌شده: " + E445SaveSystem.BloodFuelCollected, label);
@@ -124,7 +125,8 @@ public class E445Menu : MonoBehaviour
             GUI.Label(new Rect(x + 24, y + 184, w - 48, 26), "پژواک‌های مخفی: " + E445SaveSystem.TotalEchoCaches + " / 24", label);
             GUI.Label(new Rect(x + 24, y + 218, w - 48, 26), "تعداد شکست‌ها: " + E445SaveSystem.Deaths, label);
             GUI.Label(new Rect(x + 24, y + 252, w - 48, 26), "مأموریت‌های مخفی کامل‌شده: " + E445SaveSystem.TotalEchoTrials + " / 7", label);
-            if (MenuButton(x, y + 286, w, "بازگشت")) page = Page.Main;
+            GUI.Label(new Rect(x + 24, y + 286, w - 48, 26), "بهترین رکورد میدان بقا: موج " + E445SaveSystem.SurvivalBestWave + " / 10", label);
+            if (MenuButton(x, y + 320, w, "بازگشت")) page = Page.Main;
         }
         else
         {
