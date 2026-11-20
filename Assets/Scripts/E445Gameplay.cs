@@ -60,8 +60,9 @@ public class E445Gameplay : MonoBehaviour
     {
         E445Settings.ApplyQuality();
         if (chapterIndex == 2) BuildChapterTwoWorld();
+        else if (chapterIndex == 3) BuildChapterThreeWorld();
         else BuildWorld();
-        ShowSubtitle(chapterIndex == 2 ? "E445: شهر بی‌نام... انگار خاطرات اینجا زنده‌اند." : "E445: اینجا کجاست؟ چرا صدایم... در ذهنم است؟", 5f);
+        ShowSubtitle(chapterIndex == 2 ? "E445: شهر بی‌نام... انگار خاطرات اینجا زنده‌اند." : chapterIndex == 3 ? "E445: کتابخانه فراموش‌شدگان... هر کتاب، خاطره یک زندگی است." : "E445: اینجا کجاست؟ چرا صدایم... در ذهنم است؟", 5f);
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
     }
@@ -236,6 +237,104 @@ public class E445Gameplay : MonoBehaviour
         objective = "هدف: سه تکه خاطره گمشده را در شهر پیدا کن (0/3)";
     }
 
+
+    private void BuildChapterThreeWorld()
+    {
+        RenderSettings.ambientLight = new Color(0.24f, 0.19f, 0.31f);
+        RenderSettings.fog = false;
+        GameObject floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        floor.name = "Forgotten Library Floor";
+        floor.transform.position = new Vector3(0f, -0.55f, 3f);
+        floor.transform.localScale = new Vector3(34f, 1f, 48f);
+        SetColor(floor, new Color(0.12f, 0.1f, 0.16f));
+
+        for (int row = 0; row < 5; row++)
+        {
+            float z = -15f + row * 7.5f;
+            for (int side = -1; side <= 1; side += 2)
+            {
+                GameObject shelf = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                shelf.name = "Ancient Archive Shelf";
+                shelf.transform.position = new Vector3(side * 9f, 2.2f, z);
+                shelf.transform.localScale = new Vector3(1.1f, 4.5f, 5.5f);
+                SetColor(shelf, new Color(0.25f, 0.16f, 0.11f));
+                for (int level = 0; level < 4; level++)
+                {
+                    GameObject books = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    books.name = "Forgotten Volumes";
+                    books.transform.position = new Vector3(side * 8.28f, 0.65f + level * 1.05f, z);
+                    books.transform.localScale = new Vector3(0.28f, 0.72f, 4.7f);
+                    SetColor(books, new Color(0.18f + (level % 2) * 0.08f, 0.22f, 0.38f + (row % 2) * 0.12f));
+                }
+            }
+        }
+
+        for (int i = 0; i < 6; i++)
+        {
+            GameObject pillar = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            pillar.name = "Archive Pillar";
+            pillar.transform.position = new Vector3((i % 2 == 0 ? -1f : 1f) * 5.5f, 2.1f, -12f + i * 4.8f);
+            pillar.transform.localScale = new Vector3(0.55f, 2.1f, 0.55f);
+            SetColor(pillar, new Color(0.29f, 0.24f, 0.34f));
+        }
+
+        GameObject lightObject = new GameObject("Archive Blue Light");
+        Light archiveLight = lightObject.AddComponent<Light>();
+        archiveLight.type = LightType.Directional;
+        archiveLight.intensity = 0.52f;
+        archiveLight.shadows = LightShadows.None;
+        archiveLight.color = new Color(0.63f, 0.53f, 0.88f);
+        lightObject.transform.rotation = Quaternion.Euler(52f, -28f, 0f);
+
+        GameObject player = new GameObject("E445 Player");
+        playerRoot = player.transform;
+        player.transform.position = new Vector3(0f, 0.1f, -19f);
+        controller = player.AddComponent<CharacterController>();
+        controller.height = 1.8f;
+        controller.radius = 0.36f;
+        controller.center = new Vector3(0f, 0.9f, 0f);
+        playerCamera = new GameObject("Player Camera").AddComponent<Camera>();
+        playerCamera.transform.SetParent(player.transform);
+        playerCamera.transform.localPosition = new Vector3(0f, 1.58f, 0f);
+        playerCamera.fieldOfView = 75f;
+        playerCamera.farClipPlane = 90f;
+        playerCamera.nearClipPlane = 0.08f;
+        playerCamera.tag = "MainCamera";
+
+        Vector3[] enemyPositions = { new Vector3(-4f, 1f, -7f), new Vector3(4f, 1f, 5f), new Vector3(0f, 1f, 15f) };
+        for (int i = 0; i < enemyPositions.Length; i++)
+        {
+            GameObject wraith = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            wraith.name = "Archive Wraith " + (i + 1);
+            wraith.transform.position = enemyPositions[i];
+            wraith.transform.localScale = new Vector3(0.85f, 1.15f, 0.85f);
+            SetColor(wraith, new Color(0.28f, 0.12f, 0.38f));
+            wraith.AddComponent<E445Enemy>().Initialize(this, 72f, 10f, 2.0f, 2.0f);
+            enemiesRemaining++;
+        }
+
+        Vector3[] pagePositions = { new Vector3(-5f, 0.9f, -9f), new Vector3(5f, 0.9f, -1f), new Vector3(-5f, 0.9f, 8f), new Vector3(5f, 0.9f, 17f) };
+        memoryFragments = new Transform[pagePositions.Length];
+        for (int i = 0; i < pagePositions.Length; i++)
+        {
+            GameObject page = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            page.name = "Living Memory Page " + (i + 1);
+            page.transform.position = pagePositions[i];
+            page.transform.localScale = new Vector3(0.5f, 0.08f, 0.7f);
+            page.transform.rotation = Quaternion.Euler(25f, i * 90f, 0f);
+            SetColor(page, new Color(0.65f, 0.48f, 0.95f));
+            memoryFragments[i] = page.transform;
+        }
+
+        GameObject altar = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        altar.name = "Central Memory Altar";
+        altar.transform.position = new Vector3(0f, 0.2f, 23f);
+        altar.transform.localScale = new Vector3(2.8f, 0.2f, 2.8f);
+        SetColor(altar, new Color(0.48f, 0.24f, 0.72f));
+        extractionBeacon = altar.transform;
+        objective = "هدف: چهار صفحه زنده را از میان قفسه‌ها پیدا کن (0/4)";
+    }
+
     private void CollectMemoryFragments()
     {
         if (memoryFragments == null) return;
@@ -251,14 +350,14 @@ public class E445Gameplay : MonoBehaviour
                 E445SaveSystem.RecordMemoryFragment();
                 objective = "هدف: تکه‌های خاطره را پیدا کن (" + fragmentsCollected + "/3)";
                 ShowSubtitle("خاطره بازیابی شد. تصویری از گذشته در ذهن E445 شکل می‌گیرد...", 2.4f);
-                if (fragmentsCollected == 3) objective = "هر سه خاطره بازیابی شد؛ به دروازه حافظه در انتهای خیابان برو";
+                if (fragmentsCollected == memoryFragments.Length) objective = chapterIndex == 2 ? "هر سه خاطره بازیابی شد؛ به دروازه حافظه در انتهای خیابان برو" : "همه صفحات خاطره بازیابی شدند؛ به محراب مرکزی کتابخانه برو";
             }
         }
     }
 
     private void CheckExtraction()
     {
-        if (extractionBeacon == null || fragmentsCollected < 3) return;
+        if (extractionBeacon == null || memoryFragments == null || fragmentsCollected < memoryFragments.Length) return;
         if (Vector3.Distance(playerRoot.position, extractionBeacon.position) <= 2.8f)
             Win();
     }
@@ -293,7 +392,7 @@ public class E445Gameplay : MonoBehaviour
         Look();
         Move();
         CollectMedkits();
-        if (chapterIndex == 2) { CollectMemoryFragments(); CheckExtraction(); }
+        if (chapterIndex >= 2) { CollectMemoryFragments(); CheckExtraction(); }
         Combat();
         UpdateBoss();
     }
@@ -555,14 +654,15 @@ public class E445Gameplay : MonoBehaviour
     {
         victory = true;
         if (chapterIndex == 1) E445SaveSystem.RecordBossDefeated();
-        else E445SaveSystem.RecordChapterTwoComplete();
+        else if (chapterIndex == 2) E445SaveSystem.RecordChapterTwoComplete();
+        else E445SaveSystem.RecordChapterThreeComplete();
         if (!bossRewardGranted)
         {
-            E445Progression.AddCredits(chapterIndex == 1 ? 250 : 150);
+            E445Progression.AddCredits(chapterIndex == 1 ? 250 : chapterIndex == 2 ? 150 : 200);
             bossRewardGranted = true;
         }
-        objective = chapterIndex == 1 ? "نگهبان نخستین شکست خورد | پاداش: 250 V-Credits" : "خاطرات شهر بازیابی شدند | پاداش: 150 V-Credits | فصل سوم آزاد شد";
-        ShowSubtitle(chapterIndex == 1 ? "E445: من انتخاب کردم... نه فرمانی که برایم نوشته بودند." : "E445: این خاطرات متعلق به من نبودند... پس چرا دردشان را حس می‌کنم؟", 8f);
+        objective = chapterIndex == 1 ? "نگهبان نخستین شکست خورد | پاداش: 250 V-Credits" : chapterIndex == 2 ? "خاطرات شهر بازیابی شدند | پاداش: 150 V-Credits | فصل سوم آزاد شد" : "کتابخانه آرام گرفت | پاداش: 200 V-Credits | فصل چهارم آزاد شد";
+        ShowSubtitle(chapterIndex == 1 ? "E445: من انتخاب کردم... نه فرمانی که برایم نوشته بودند." : chapterIndex == 2 ? "E445: این خاطرات متعلق به من نبودند... پس چرا دردشان را حس می‌کنم؟" : "E445: حقیقت در کتاب‌ها نبود... در انتخاب کسانی بود که آن‌ها را نوشتند.", 8f);
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
     }
@@ -632,7 +732,7 @@ public class E445Gameplay : MonoBehaviour
         {
             GUI.Box(new Rect(Screen.width / 2 - 220, Screen.height / 2 - 100, 440, 200), "");
             GUI.Label(new Rect(Screen.width / 2 - 200, Screen.height / 2 - 75, 400, 55), victory ? "پیروزی" : "شکست", titleStyle);
-            GUI.Label(new Rect(Screen.width / 2 - 200, Screen.height / 2 - 15, 400, 35), victory && chapterIndex == 2 ? "فصل سوم آزاد شد | برای بازگشت Enter را بزن" : "برای بازگشت به منو Enter را بزن", hudStyle);
+            GUI.Label(new Rect(Screen.width / 2 - 200, Screen.height / 2 - 15, 400, 35), victory ? (chapterIndex == 2 ? "فصل سوم آزاد شد | Enter" : chapterIndex == 3 ? "فصل چهارم آزاد شد | Enter" : "پیروزی | Enter") : "برای بازگشت به منو Enter را بزن", hudStyle);
         }
         else if (!paused)
         {
