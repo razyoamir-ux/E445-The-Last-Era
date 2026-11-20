@@ -3,7 +3,7 @@ using UnityEngine;
 /// <summary>Stylized main menu and settings. Character and boss dialogue is intentionally authored by the project owner.</summary>
 public class E445Menu : MonoBehaviour
 {
-    private enum Page { Main, Chapters, Settings, Credits, Armory }
+    private enum Page { Main, Chapters, Settings, Credits, Armory, Statistics }
     private Page page = Page.Main;
     private GUIStyle title, button, small, panel, label;
     private Texture2D background;
@@ -112,6 +112,17 @@ public class E445Menu : MonoBehaviour
                 quality = E445Settings.Quality;
             }
             if (MenuButton(x, y + 195, w, "بازگشت")) page = Page.Main;
+        }
+        else if (page == Page.Statistics)
+        {
+            GUI.Box(new Rect(x, y, w, 310), "گزارش مأموریت E445");
+            GUI.Label(new Rect(x + 24, y + 48, w - 48, 26), "دشمنان نابودشده: " + E445SaveSystem.SentinelKills, label);
+            GUI.Label(new Rect(x + 24, y + 82, w - 48, 26), "باس‌های شکست‌خورده: " + E445SaveSystem.BossWins, label);
+            GUI.Label(new Rect(x + 24, y + 116, w - 48, 26), "جوهره خون جذب‌شده: " + E445SaveSystem.BloodFuelCollected, label);
+            GUI.Label(new Rect(x + 24, y + 150, w - 48, 26), "خاطرات بازیابی‌شده: " + E445SaveSystem.MemoryFragments, label);
+            GUI.Label(new Rect(x + 24, y + 184, w - 48, 26), "پژواک‌های مخفی: " + E445SaveSystem.TotalEchoCaches + " / 24", label);
+            GUI.Label(new Rect(x + 24, y + 218, w - 48, 26), "تعداد شکست‌ها: " + E445SaveSystem.Deaths, label);
+            if (MenuButton(x, y + 260, w, "بازگشت")) page = Page.Main;
         }
         else
         {
