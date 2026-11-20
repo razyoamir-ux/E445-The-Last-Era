@@ -17,4 +17,4 @@ window/size/width=800
 window/size/height=600
 window/size/resizable=false
 
-; Startup smoke test enabled in CI
+; Startup smoke test corrected to validate first scene launch
