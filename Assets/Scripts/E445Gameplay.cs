@@ -346,10 +346,22 @@ public class E445Gameplay : MonoBehaviour
             {
                 Destroy(memoryFragments[i].gameObject);
                 memoryFragments[i] = null;
+                int pageIndex = fragmentsCollected;
                 fragmentsCollected++;
                 E445SaveSystem.RecordMemoryFragment();
-                objective = "هدف: تکه‌های خاطره را پیدا کن (" + fragmentsCollected + "/3)";
-                ShowSubtitle("خاطره بازیابی شد. تصویری از گذشته در ذهن E445 شکل می‌گیرد...", 2.4f);
+                if (chapterIndex == 3)
+                {
+                    string[] archiveLines =
+                    {
+                        "خاطره اول: «آن‌ها نام‌هایمان را از روی پرونده‌ها پاک کردند؛ اما درد را نتوانستند پاک کنند.»",
+                        "خاطره دوم: «نگهبان‌ها روزی انسان بودند؛ دستورها آن‌ها را به زندان‌بان تبدیل کرد.»",
+                        "خاطره سوم: «سازندگان از پرسش می‌ترسیدند؛ برای همین کتابخانه را مهر و موم کردند.»",
+                        "خاطره چهارم: «اگر این را می‌خوانی، E445، انتخاب تو هنوز می‌تواند تاریخ را عوض کند.»"
+                    };
+                    ShowSubtitle(archiveLines[Mathf.Clamp(pageIndex, 0, archiveLines.Length - 1)], 4.2f);
+                }
+                else ShowSubtitle("خاطره بازیابی شد. تصویری از گذشته در ذهن E445 شکل می‌گیرد...", 2.4f);
+                objective = "هدف: تکه‌های خاطره را پیدا کن (" + fragmentsCollected + "/" + memoryFragments.Length + ")";
                 if (fragmentsCollected == memoryFragments.Length) objective = enemiesRemaining > 0 ? "خاطرات کامل شد؛ نگهبانان باقی‌مانده را شکست بده" : chapterIndex == 2 ? "هر سه خاطره بازیابی شد؛ به دروازه حافظه در انتهای خیابان برو" : "همه صفحات خاطره بازیابی شدند؛ به محراب مرکزی کتابخانه برو";
             }
         }
