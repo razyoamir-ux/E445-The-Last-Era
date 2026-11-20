@@ -64,7 +64,7 @@ public class E445Menu : MonoBehaviour
             GUI.Label(new Rect(24, 121, 150, 26), "حساسیت ماوس", label);
             sensitivity = GUI.HorizontalSlider(new Rect(180, 129, w - 215, 18), sensitivity, 0.2f, 8f);
             GUI.Label(new Rect(24, 154, 150, 26), "کیفیت گرافیک", label);
-            if (GUI.Button(new Rect(180, 151, 100, 30), quality == 0 ? "پایین" : quality == 1 ? "متوسط" : "بالا")) quality = (quality + 1) % 3;
+            if (GUI.Button(new Rect(180, 151, 100, 30), quality == 0 ? "خیلی پایین" : quality == 1 ? "پایین" : quality == 2 ? "متوسط" : "بالا")) quality = (quality + 1) % 4;
             if (GUI.Button(new Rect(290, 151, 145, 30), fullscreen ? "تمام‌صفحه: روشن" : "تمام‌صفحه: خاموش")) fullscreen = !fullscreen;
             if (GUI.Button(new Rect(24, 202, 145, 42), "ذخیره")) SaveSettings();
             if (GUI.Button(new Rect(180, 202, 145, 42), "بازگشت")) { SaveSettings(); page = Page.Main; }
