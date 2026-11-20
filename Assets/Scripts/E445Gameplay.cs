@@ -17,6 +17,8 @@ public class E445Gameplay : MonoBehaviour
     private Camera playerCamera;
     private Transform boss;
     private Transform campaignBoss;
+    private Transform echoTrialBoss;
+    private bool echoTrialSpawned;
     private float playerHealth = 100f;
     private float bossHealth = 260f;
     private float verticalVelocity;
@@ -1048,6 +1050,41 @@ public class E445Gameplay : MonoBehaviour
             }
             echoCaches[i] = cache.transform;
         }
+        if (mask == 7) SpawnEchoTrialBoss();
+    }
+
+    private void SpawnEchoTrialBoss()
+    {
+        if (echoTrialSpawned || chapterIndex < 2 || chapterIndex > 8 || E445SaveSystem.IsEchoTrialComplete(chapterIndex)) return;
+        echoTrialSpawned = true;
+        Vector3 spawn = playerRoot.position + playerRoot.forward * 13f + playerRoot.right * 7f;
+        spawn.x = Mathf.Clamp(spawn.x, -9.5f, 9.5f);
+        spawn.z = Mathf.Clamp(spawn.z, 8f, 29f);
+        spawn.y = 1.25f;
+
+        GameObject hunter = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        hunter.name = "نگهبان پژواک | شکارچی خاطرات";
+        hunter.transform.position = spawn;
+        hunter.transform.localScale = new Vector3(1.65f, 1.9f, 1.65f);
+        Color trialColor = E445SaveSystem.StoryChoice == 2 ? new Color(0.85f, 0.22f, 0.12f) : new Color(0.18f, 0.72f, 0.86f);
+        SetColor(hunter, trialColor);
+        for (int i = 0; i < 2; i++)
+        {
+            GameObject shard = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            shard.name = "Echo Hunter Armor";
+            shard.transform.SetParent(hunter.transform, false);
+            shard.transform.localPosition = new Vector3(i == 0 ? -0.7f : 0.7f, 0.25f, 0f);
+            shard.transform.localScale = new Vector3(0.42f, 1.1f, 0.38f);
+            shard.transform.localRotation = Quaternion.Euler(0f, 0f, i == 0 ? -22f : 22f);
+            SetColor(shard, trialColor * 0.72f);
+            Collider shardCollider = shard.GetComponent<Collider>();
+            if (shardCollider != null) Destroy(shardCollider);
+        }
+        echoTrialBoss = hunter.transform;
+        hunter.AddComponent<E445Enemy>().Initialize(this, 285f, 17f, 2.8f, 1.85f, true, true);
+        enemiesRemaining++;
+        ShowSubtitle("مأموریت مخفی فعال شد: شکارچی پژواک را شکست بده! پاداش ویژه: 350 V-Credits.", 5f);
+        if (E445Audio.Instance != null) E445Audio.Instance.PlayBossArrival();
     }
 
     private string GetEchoLore(int index)
@@ -1083,10 +1120,14 @@ public class E445Gameplay : MonoBehaviour
                 E445Progression.AddCredits(40);
                 if (E445Audio.Instance != null) E445Audio.Instance.PlayPickup();
                 ShowSubtitle(GetEchoLore(i) + " | +40 V-Credits", 3.5f);
-                if (E445SaveSystem.GetEchoCacheMask(chapterIndex) == 7 && E445SaveSystem.RecordEchoSetReward(chapterIndex))
+                if (E445SaveSystem.GetEchoCacheMask(chapterIndex) == 7)
                 {
-                    E445Progression.AddCredits(100);
-                    ShowSubtitle("هر سه پژواک پنهان این فصل پیدا شد؛ پاداش کامل: +100 V-Credits.", 4f);
+                    if (E445SaveSystem.RecordEchoSetReward(chapterIndex))
+                    {
+                        E445Progression.AddCredits(100);
+                        ShowSubtitle("هر سه پژواک پنهان این فصل پیدا شد؛ پاداش کامل: +100 V-Credits.", 4f);
+                    }
+                    SpawnEchoTrialBoss();
                 }
             }
         }
@@ -1655,12 +1696,17 @@ public class E445Gameplay : MonoBehaviour
         if (playerHealth <= 0f) Lose();
     }
 
-    public void OnSentinelKilled(Vector3 dropPosition, bool bossKill = false)
+    public void OnSentinelKilled(Vector3 dropPosition, bool bossKill = false, bool echoTrial = false)
     {
         enemiesRemaining = Mathf.Max(0, enemiesRemaining - 1);
         E445Progression.AddCredits(35);
         E445SaveSystem.RecordSentinelDefeated();
         if (bossKill) E445SaveSystem.RecordBossDefeated();
+        if (echoTrial && E445SaveSystem.RecordEchoTrialComplete(chapterIndex))
+        {
+            E445Progression.AddCredits(350);
+            ShowSubtitle("شکارچی پژواک شکست خورد! مأموریت مخفی تکمیل شد: +350 V-Credits.", 4.5f);
+        }
         GameObject blood = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         blood.name = "Blood Fuel Essence";
         blood.transform.position = dropPosition + Vector3.up * 0.45f;
@@ -1909,6 +1955,18 @@ public class E445Gameplay : MonoBehaviour
             GUI.color = Color.white;
         }
 
+        if (echoTrialBoss != null)
+        {
+            E445Enemy trialAI = echoTrialBoss.GetComponent<E445Enemy>();
+            if (trialAI != null)
+            {
+                GUI.Label(new Rect(Screen.width / 2 - 180, 76, 360, 24), "شکارچی پژواک | مأموریت مخفی", hudStyle);
+                GUI.Box(new Rect(Screen.width / 2 - 180, 101, 360, 13), "");
+                GUI.color = new Color(0.12f, 0.75f, 0.9f);
+                GUI.DrawTexture(new Rect(Screen.width / 2 - 176, 104, 352 * Mathf.Clamp01(trialAI.CurrentHealth / trialAI.MaximumHealth), 7), Texture2D.whiteTexture);
+                GUI.color = Color.white;
+            }
+        }
         if (campaignBoss != null)
         {
             E445Enemy eliteAI = campaignBoss.GetComponent<E445Enemy>();
