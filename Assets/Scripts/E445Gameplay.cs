@@ -28,6 +28,10 @@ public class E445Gameplay : MonoBehaviour
     private float elapsed;
     private int bossPhase = 1;
     private bool bossRewardGranted;
+    private int chapterIndex = 1;
+    private Transform[] memoryFragments;
+    private int fragmentsCollected;
+    private Transform extractionBeacon;
     private int enemiesRemaining;
     private int weaponIndex = 0;
     private string[] weaponNames = { "شمشیر انرژی", "تفنگ پالس", "شاتگان" };
@@ -44,18 +48,20 @@ public class E445Gameplay : MonoBehaviour
     private const float BloodOverdriveCost = 35f;
     private const float BloodOverdriveDuration = 8f;
 
-    public static void Begin()
+    public static void Begin(int chapter = 1)
     {
         if (Instance != null) { Instance.enabled = true; return; }
         GameObject root = new GameObject("E445 Gameplay");
-        Instance = root.AddComponent<E445Gameplay>();
+        E445Gameplay game = root.AddComponent<E445Gameplay>();
+        game.chapterIndex = Mathf.Clamp(chapter, 1, 2);
     }
 
     private void Start()
     {
         E445Settings.ApplyQuality();
-        BuildWorld();
-        ShowSubtitle("E445: اینجا کجاست؟ چرا صدایم... در ذهنم است؟", 5f);
+        if (chapterIndex == 2) BuildChapterTwoWorld();
+        else BuildWorld();
+        ShowSubtitle(chapterIndex == 2 ? "E445: شهر بی‌نام... انگار خاطرات اینجا زنده‌اند." : "E445: اینجا کجاست؟ چرا صدایم... در ذهنم است؟", 5f);
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
     }
@@ -150,6 +156,113 @@ public class E445Gameplay : MonoBehaviour
         Destroy(core.GetComponent<Collider>());
     }
 
+ 
+    private void BuildChapterTwoWorld()
+    {
+        RenderSettings.ambientLight = new Color(0.19f, 0.22f, 0.27f);
+        RenderSettings.fog = false;
+        GameObject floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        floor.name = "Nameless City Road";
+        floor.transform.position = new Vector3(0f, -0.55f, 4f);
+        floor.transform.localScale = new Vector3(24f, 1f, 64f);
+        SetColor(floor, new Color(0.12f, 0.13f, 0.15f));
+
+        for (int i = 0; i < 7; i++)
+        {
+            float z = -18f + i * 8f;
+            for (int side = -1; side <= 1; side += 2)
+            {
+                GameObject building = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                building.name = "Abandoned City Block";
+                building.transform.position = new Vector3(side * 13.5f, 2.5f + (i % 3) * 0.8f, z);
+                building.transform.localScale = new Vector3(7f, 6f + (i % 3) * 1.6f, 7f);
+                SetColor(building, new Color(0.17f + (i % 2) * 0.025f, 0.19f, 0.23f));
+            }
+        }
+
+        GameObject moon = new GameObject("Nameless City Light");
+        Light cityLight = moon.AddComponent<Light>();
+        cityLight.type = LightType.Directional;
+        cityLight.intensity = 0.48f;
+        cityLight.shadows = LightShadows.None;
+        cityLight.color = new Color(0.48f, 0.62f, 0.82f);
+        moon.transform.rotation = Quaternion.Euler(42f, -24f, 0f);
+
+        GameObject player = new GameObject("E445 Player");
+        playerRoot = player.transform;
+        player.transform.position = new Vector3(0f, 0.1f, -24f);
+        controller = player.AddComponent<CharacterController>();
+        controller.height = 1.8f;
+        controller.radius = 0.36f;
+        controller.center = new Vector3(0f, 0.9f, 0f);
+        playerCamera = new GameObject("Player Camera").AddComponent<Camera>();
+        playerCamera.transform.SetParent(player.transform);
+        playerCamera.transform.localPosition = new Vector3(0f, 1.58f, 0f);
+        playerCamera.fieldOfView = 75f;
+        playerCamera.farClipPlane = 90f;
+        playerCamera.nearClipPlane = 0.08f;
+        playerCamera.tag = "MainCamera";
+
+        Vector3[] enemyPositions = { new Vector3(-5f, 1f, -10f), new Vector3(5f, 1f, 0f), new Vector3(-5f, 1f, 13f), new Vector3(5f, 1f, 23f) };
+        for (int i = 0; i < enemyPositions.Length; i++)
+        {
+            GameObject drone = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            drone.name = "Nameless City Warden " + (i + 1);
+            drone.transform.position = enemyPositions[i];
+            drone.transform.localScale = new Vector3(0.9f, 1.1f, 0.9f);
+            SetColor(drone, new Color(0.38f, 0.25f, 0.1f));
+            drone.AddComponent<E445Enemy>().Initialize(this, 58f, 8f, 1.9f, 1.9f);
+            enemiesRemaining++;
+        }
+
+        Vector3[] fragmentPositions = { new Vector3(-4f, 0.8f, -2f), new Vector3(4f, 0.8f, 12f), new Vector3(0f, 0.8f, 29f) };
+        memoryFragments = new Transform[fragmentPositions.Length];
+        for (int i = 0; i < fragmentPositions.Length; i++)
+        {
+            GameObject shard = GameObject.CreatePrimitive(PrimitiveType.Octahedron);
+            shard.name = "Lost Memory Fragment " + (i + 1);
+            shard.transform.position = fragmentPositions[i];
+            shard.transform.localScale = Vector3.one * 0.9f;
+            SetColor(shard, new Color(0.08f, 0.72f, 0.92f));
+            memoryFragments[i] = shard.transform;
+        }
+
+        GameObject exit = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        exit.name = "City Memory Gate";
+        exit.transform.position = new Vector3(0f, 0.15f, 37f);
+        exit.transform.localScale = new Vector3(2.1f, 0.15f, 2.1f);
+        SetColor(exit, new Color(0.15f, 0.85f, 0.68f));
+        extractionBeacon = exit.transform;
+        objective = "هدف: سه تکه خاطره گمشده را در شهر پیدا کن (0/3)";
+    }
+
+    private void CollectMemoryFragments()
+    {
+        if (memoryFragments == null) return;
+        for (int i = 0; i < memoryFragments.Length; i++)
+        {
+            if (memoryFragments[i] == null) continue;
+            memoryFragments[i].Rotate(Vector3.up, 90f * Time.deltaTime, Space.World);
+            if (Vector3.Distance(playerRoot.position, memoryFragments[i].position) <= 1.8f)
+            {
+                Destroy(memoryFragments[i].gameObject);
+                memoryFragments[i] = null;
+                fragmentsCollected++;
+                E445SaveSystem.RecordMemoryFragment();
+                objective = "هدف: تکه‌های خاطره را پیدا کن (" + fragmentsCollected + "/3)";
+                ShowSubtitle("خاطره بازیابی شد. تصویری از گذشته در ذهن E445 شکل می‌گیرد...", 2.4f);
+                if (fragmentsCollected == 3) objective = "هر سه خاطره بازیابی شد؛ به دروازه حافظه در انتهای خیابان برو";
+            }
+        }
+    }
+
+    private void CheckExtraction()
+    {
+        if (extractionBeacon == null || fragmentsCollected < 3) return;
+        if (Vector3.Distance(playerRoot.position, extractionBeacon.position) <= 2.8f)
+            Win();
+    }
+
     private void SetColor(GameObject obj, Color color)
     {
         Renderer r = obj.GetComponent<Renderer>();
@@ -180,6 +293,7 @@ public class E445Gameplay : MonoBehaviour
         Look();
         Move();
         CollectMedkits();
+        if (chapterIndex == 2) { CollectMemoryFragments(); CheckExtraction(); }
         Combat();
         UpdateBoss();
     }
@@ -398,7 +512,8 @@ public class E445Gameplay : MonoBehaviour
         }
         Destroy(blood.GetComponent<Collider>());
         blood.AddComponent<E445BloodCell>().Initialize(this, 35f);
-        objective = enemiesRemaining > 0 ? "هدف: نگهبانان باقی‌مانده را شکست بده (" + enemiesRemaining + ")" : "نگهبانان نابود شدند؛ به سراغ نگهبان نخستین برو";
+        if (chapterIndex == 2) objective = enemiesRemaining > 0 ? "هدف: نگهبانان شهر را شکست بده (" + enemiesRemaining + ")" : "مسیر امن‌تر شد؛ خاطرات گمشده را پیدا کن";
+        else objective = enemiesRemaining > 0 ? "هدف: نگهبانان باقی‌مانده را شکست بده (" + enemiesRemaining + ")" : "نگهبانان نابود شدند؛ به سراغ نگهبان نخستین برو";
         ShowSubtitle("نگهبان نابود شد: +35 V-Credits | جوهره خون باقی ماند!", 2.2f);
     }
 
@@ -439,10 +554,11 @@ public class E445Gameplay : MonoBehaviour
     private void Win()
     {
         victory = true;
-        E445SaveSystem.RecordBossDefeated();
+        if (chapterIndex == 1) E445SaveSystem.RecordBossDefeated();
+        else E445SaveSystem.RecordChapterTwoComplete();
         if (!bossRewardGranted) { E445Progression.AddCredits(250); bossRewardGranted = true; }
-        objective = "نگهبان نخستین شکست خورد | پاداش: 250 V-Credits";
-        ShowSubtitle("E445: من انتخاب کردم... نه فرمانی که برایم نوشته بودند.", 8f);
+        objective = chapterIndex == 1 ? "نگهبان نخستین شکست خورد | پاداش: 250 V-Credits" : "خاطرات شهر بازیابی شدند | فصل سوم آزاد شد";
+        ShowSubtitle(chapterIndex == 1 ? "E445: من انتخاب کردم... نه فرمانی که برایم نوشته بودند." : "E445: این خاطرات متعلق به من نبودند... پس چرا دردشان را حس می‌کنم؟", 8f);
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
     }
@@ -489,11 +605,14 @@ public class E445Gameplay : MonoBehaviour
         string ammoText = weaponIndex == 1 ? " | مهمات: " + pulseAmmo + "/" + pulseReserve : weaponIndex == 2 ? " | مهمات: " + shotgunAmmo + "/" + shotgunReserve : " | بی‌نهایت";
         GUI.Label(new Rect(22, 82, 480, 26), "سلاح: " + weaponNames[weaponIndex] + ammoText, hudStyle);
         GUI.Label(new Rect(Screen.width / 2 - 5, Screen.height / 2 - 10, 12, 20), "+", hudStyle);
-        GUI.Label(new Rect(Screen.width - 300, 18, 270, 28), "نگهبان نخستین", hudStyle);
-        GUI.Box(new Rect(Screen.width - 300, 52, 260, 18), "");
-        GUI.color = new Color(0.75f, 0.08f, 0.12f);
-        GUI.DrawTexture(new Rect(Screen.width - 296, 56, 252 * Mathf.Clamp01(bossHealth / 260f), 10), Texture2D.whiteTexture);
-        GUI.color = Color.white;
+        if (chapterIndex == 1 && boss != null)
+        {
+            GUI.Label(new Rect(Screen.width - 300, 18, 270, 28), "نگهبان نخستین", hudStyle);
+            GUI.Box(new Rect(Screen.width - 300, 52, 260, 18), "");
+            GUI.color = new Color(0.75f, 0.08f, 0.12f);
+            GUI.DrawTexture(new Rect(Screen.width - 296, 56, 252 * Mathf.Clamp01(bossHealth / 260f), 10), Texture2D.whiteTexture);
+            GUI.color = Color.white;
+        }
 
         if (Time.time < subtitleUntil && !string.IsNullOrEmpty(subtitle))
             GUI.Box(new Rect(Screen.width * 0.12f, Screen.height - 132, Screen.width * 0.76f, 88), subtitle, subtitleStyle);
@@ -509,7 +628,7 @@ public class E445Gameplay : MonoBehaviour
         {
             GUI.Box(new Rect(Screen.width / 2 - 220, Screen.height / 2 - 100, 440, 200), "");
             GUI.Label(new Rect(Screen.width / 2 - 200, Screen.height / 2 - 75, 400, 55), victory ? "پیروزی" : "شکست", titleStyle);
-            GUI.Label(new Rect(Screen.width / 2 - 200, Screen.height / 2 - 15, 400, 35), "برای بازگشت به منو Enter را بزن", hudStyle);
+            GUI.Label(new Rect(Screen.width / 2 - 200, Screen.height / 2 - 15, 400, 35), victory && chapterIndex == 2 ? "فصل سوم آزاد شد | برای بازگشت Enter را بزن" : "برای بازگشت به منو Enter را بزن", hudStyle);
         }
         else if (!paused)
         {
