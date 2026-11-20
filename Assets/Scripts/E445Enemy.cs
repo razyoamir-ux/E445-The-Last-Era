@@ -29,7 +29,7 @@ public class E445Enemy : MonoBehaviour
     public void Initialize(E445Gameplay owner, float hp, float hitDamage, float range, float interval, bool isElite = false)
     {
         game = owner;
-        health = Mathf.Max(1f, hp);
+        health = Mathf.Max(1f, hp * E445Settings.EnemyHealthMultiplier);
         maximumHealth = health;
         damage = hitDamage * E445Settings.EnemyDamageMultiplier;
         attackRange = range;
