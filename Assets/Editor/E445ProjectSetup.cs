@@ -16,6 +16,12 @@ public static class E445ProjectSetup
 
     private static void EnsureBootScene()
     {
+        PlayerSettings.productName = "E445";
+        PlayerSettings.companyName = "E445 Studio";
+        PlayerSettings.defaultScreenWidth = 800;
+        PlayerSettings.defaultScreenHeight = 600;
+        PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
+        PlayerSettings.resizableWindow = false;
         const string folder = "Assets/Scenes";
         const string scenePath = folder + "/Boot.unity";
         if (!Directory.Exists(folder)) Directory.CreateDirectory(folder);
