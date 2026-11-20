@@ -1,0 +1,30 @@
+name: Build E445 Windows Launcher
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "Launcher/**"
+      - ".github/workflows/build-launcher.yml"
+
+jobs:
+  build-launcher:
+    runs-on: windows-2022
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Build launcher
+        shell: pwsh
+        run: |
+          msbuild Launcher/E445Launcher.csproj /t:Rebuild /p:Configuration=Release /p:Platform=AnyCPU /verbosity:minimal
+
+      - name: Upload launcher executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: E445-Windows-Launcher
+          path: Launcher/bin/Release/E445Launcher.exe
+          if-no-files-found: error
