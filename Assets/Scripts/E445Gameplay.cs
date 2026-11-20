@@ -336,7 +336,7 @@ public class E445Gameplay : MonoBehaviour
         if (distance > 2.5f && distance <= 12f && bossAttackCooldown <= 0f)
         {
             bossAttackCooldown = bossPhase == 2 ? 2.4f : 3.2f;
-            DamagePlayer(bossPhase == 2 ? 16f : 10f, bossPhase == 2 ? "نگهبان نخستین موج ویرانگر انرژی را رها کرد!" : "نگهبان نخستین: «از موج انرژی من بگریز!»");
+            DamagePlayer(bossPhase == 2 ? 16f : 10f, bossPhase == 2 ? "نگهبان نخستین موج ویرانگر انرژی را رها کرد!" : "نگهبان نخستین: «از موج انرژی من بگریز!»", true);
         }
         else if (distance > 2.5f)
         {
@@ -346,7 +346,7 @@ public class E445Gameplay : MonoBehaviour
         else if (bossAttackCooldown <= 0f)
         {
             bossAttackCooldown = bossPhase == 2 ? 1.15f : 1.65f;
-            DamagePlayer(bossPhase == 2 ? 18f : 12f, bossPhase == 2 ? "نگهبان نخستین: «پایان... نزدیک است!»" : "نگهبان نخستین: «زانو بزن، ماشین!»");
+            DamagePlayer(bossPhase == 2 ? 18f : 12f, bossPhase == 2 ? "نگهبان نخستین: «پایان... نزدیک است!»" : "نگهبان نخستین: «زانو بزن، ماشین!»", true);
         }
 
         if (bossHealth <= 130f && bossPhase == 1)
@@ -358,14 +358,14 @@ public class E445Gameplay : MonoBehaviour
         }
     }
 
-    public void DamagePlayer(float amount, string line)
+    public void DamagePlayer(float amount, string line, bool bossSource = false)
     {
         if (gameOver || victory) return;
         if (parryWindowTimer > 0f)
         {
             parryWindowTimer = 0f;
             playerHealth = Mathf.Min(100f, playerHealth + 4f);
-            if (boss != null)
+            if (bossSource && boss != null)
             {
                 bossHealth = Mathf.Max(0f, bossHealth - 24f * E445Progression.DamageMultiplier);
                 bossAttackCooldown = Mathf.Max(bossAttackCooldown, 1.25f);
@@ -383,6 +383,7 @@ public class E445Gameplay : MonoBehaviour
     {
         enemiesRemaining = Mathf.Max(0, enemiesRemaining - 1);
         E445Progression.AddCredits(35);
+        E445SaveSystem.RecordSentinelDefeated();
         GameObject blood = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         blood.name = "Blood Fuel Essence";
         blood.transform.position = dropPosition + Vector3.up * 0.45f;
@@ -423,6 +424,7 @@ public class E445Gameplay : MonoBehaviour
         float before = bloodFuel;
         bloodFuel = Mathf.Min(MaxBloodFuel, bloodFuel + amount);
         int gained = Mathf.RoundToInt(bloodFuel - before);
+        if (gained > 0) E445SaveSystem.RecordBloodFuel(gained);
         ShowSubtitle(gained > 0 ? "جوهره خون جذب شد: +" + gained + " سوخت خونی" : "مخزن سوخت خونی پر است.", 1.7f);
     }
 
@@ -435,6 +437,7 @@ public class E445Gameplay : MonoBehaviour
     private void Win()
     {
         victory = true;
+        E445SaveSystem.RecordBossDefeated();
         if (!bossRewardGranted) { E445Progression.AddCredits(250); bossRewardGranted = true; }
         objective = "نگهبان نخستین شکست خورد | پاداش: 250 V-Credits";
         ShowSubtitle("E445: من انتخاب کردم... نه فرمانی که برایم نوشته بودند.", 8f);
@@ -445,6 +448,7 @@ public class E445Gameplay : MonoBehaviour
     private void Lose()
     {
         gameOver = true;
+        E445SaveSystem.RecordPlayerDeath();
         ShowSubtitle("نگهبان نخستین: «این پایان راه توست.»", 5f);
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
