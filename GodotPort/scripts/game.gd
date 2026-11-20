@@ -112,6 +112,7 @@ func _process(delta: float) -> void:
         subtitle_label.text = subtitle_text if subtitle_time > 0 else ""
     if boss_label != null:
         boss_label.text = "BOSS  %d / %d" % [int(boss_health), int(boss_max_health)] if boss_health > 0 else ""
+    _update_survival()
 
 func _physics_process(delta: float) -> void:
     if player == null or paused or finished:
@@ -132,9 +133,9 @@ func _physics_process(delta: float) -> void:
         speed = 15.0
     var velocity = direction * speed
     velocity.y = -9.8
-    player.move_and_slide(velocity, Vector3.UP)
     if Input.is_action_just_pressed("jump") and player.is_on_floor():
         velocity.y = 5.0
+    player.move_and_slide(velocity, Vector3.UP)
     if Input.is_action_just_pressed("overdrive") and fuel >= 35:
         fuel -= 35
         overdrive_time = 8.0
@@ -159,12 +160,12 @@ func show_main_menu() -> void:
     menu_layer.add_child(panel)
     _add_label(panel, "E445: THE LAST ERA", 30)
     _add_label(panel, "آخرین عصر | کمپین علمی‌تخیلی", 20)
-    _add_button(panel, "شروع فصل اول", funcref(self, "_start_chapter").bindv([1]))
-    _add_button(panel, "ادامه داستان", funcref(self, "_continue_game"))
-    _add_button(panel, "انتخاب فصل", funcref(self, "_chapter_select"))
-    _add_button(panel, "میدان بقا", funcref(self, "_start_survival"))
-    _add_button(panel, "تنظیمات", funcref(self, "_show_settings"))
-    _add_button(panel, "خروج", funcref(self, "_quit_game"))
+    _add_button(panel, "شروع فصل اول", "_start_chapter", [1])
+    _add_button(panel, "ادامه داستان", "_continue_game", [])
+    _add_button(panel, "انتخاب فصل", "_chapter_select", [])
+    _add_button(panel, "میدان بقا", "_start_survival", [])
+    _add_button(panel, "تنظیمات", "_show_settings", [])
+    _add_button(panel, "خروج", "_quit_game", [])
 
 func _show_pause_menu() -> void:
     _clear_menu()
@@ -177,23 +178,25 @@ func _show_pause_menu() -> void:
     panel.anchor_bottom = 0.75
     menu_layer.add_child(panel)
     _add_label(panel, "بازی متوقف شد", 26)
-    _add_button(panel, "ادامه", funcref(self, "_resume"))
-    _add_button(panel, "ذخیره", funcref(self, "_save_game"))
-    _add_button(panel, "بازگشت به منو", funcref(self, "_return_menu"))
+    _add_button(panel, "ادامه", "_resume", [])
+    _add_button(panel, "ذخیره", "_save_game", [])
+    _add_button(panel, "بازگشت به منو", "_return_menu", [])
 
 func _add_label(parent, value: String, size: int) -> void:
     var label = Label.new()
     label.text = value
     label.align = Label.ALIGN_CENTER
-    label.add_font_override("font", DynamicFont.new())
     parent.add_child(label)
 
-func _add_button(parent, value: String, callback: FuncRef) -> void:
+func _add_button(parent, value: String, method_name: String, arguments: Array = []) -> void:
     var button = Button.new()
     button.text = value
     button.rect_min_size = Vector2(0, 42)
-    button.connect("pressed", callback)
+    button.connect("pressed", self, "_call_menu_method", [method_name, arguments])
     parent.add_child(button)
+
+func _call_menu_method(method_name: String, arguments: Array) -> void:
+    callv(method_name, arguments)
 
 func _clear_menu() -> void:
     if menu_layer != null and is_instance_valid(menu_layer):
@@ -218,8 +221,8 @@ func _chapter_select() -> void:
     _add_label(panel, "انتخاب فصل", 24)
     for i in range(8):
         if i + 1 <= int(progress.get("unlocked_chapter", 1)):
-            _add_button(panel, "%d - %s" % [i + 1, CHAPTERS[i]], funcref(self, "_start_chapter").bindv([i + 1]))
-    _add_button(panel, "بازگشت", funcref(self, "show_main_menu"))
+            _add_button(panel, "%d - %s" % [i + 1, CHAPTERS[i]], "_start_chapter", [i + 1])
+    _add_button(panel, "بازگشت", "show_main_menu", [])
 
 func _start_survival() -> void:
     survival = true
@@ -234,13 +237,13 @@ func _show_settings() -> void:
     var panel = VBoxContainer.new()
     menu_layer.add_child(panel)
     _add_label(panel, "تنظیمات", 24)
-    _add_button(panel, "کیفیت پایین", funcref(self, "_set_quality").bindv([0]))
-    _add_button(panel, "کیفیت متوسط", funcref(self, "_set_quality").bindv([1]))
-    _add_button(panel, "کیفیت بالا", funcref(self, "_set_quality").bindv([2]))
-    _add_button(panel, "سختی داستانی", funcref(self, "_set_difficulty").bindv([0]))
-    _add_button(panel, "سختی معمولی", funcref(self, "_set_difficulty").bindv([1]))
-    _add_button(panel, "سختی سخت", funcref(self, "_set_difficulty").bindv([2]))
-    _add_button(panel, "بازگشت", funcref(self, "show_main_menu"))
+    _add_button(panel, "کیفیت پایین", "_set_quality", [0])
+    _add_button(panel, "کیفیت متوسط", "_set_quality", [1])
+    _add_button(panel, "کیفیت بالا", "_set_quality", [2])
+    _add_button(panel, "سختی داستانی", "_set_difficulty", [0])
+    _add_button(panel, "سختی معمولی", "_set_difficulty", [1])
+    _add_button(panel, "سختی سخت", "_set_difficulty", [2])
+    _add_button(panel, "بازگشت", "show_main_menu", [])
 
 func _set_quality(value: int) -> void:
     OS.set_window_size(Vector2(800, 600) if value == 0 else Vector2(1024, 768))
@@ -569,7 +572,7 @@ func _show_stats() -> void:
     var panel = VBoxContainer.new()
     menu_layer.add_child(panel)
     _add_label(panel, "آمار: کشتار %d | باس %d | پژواک %d" % [kills, int(progress.get("bosses", 0)), echoes_found], 20)
-    _add_button(panel, "بازگشت", funcref(self, "show_main_menu"))
+    _add_button(panel, "بازگشت", "show_main_menu", [])
 func _start_boss_phase() -> void:
     boss_phase = 2
     _subtitle("نگهبان خشمگین شد!", 2.0)
