@@ -8,6 +8,7 @@ public class E445Projectile : MonoBehaviour
 {
     private E445Gameplay game;
     private E445Enemy source;
+    private Transform playerTarget;
     private Vector3 direction;
     private float damage;
     private float speed;
@@ -16,6 +17,8 @@ public class E445Projectile : MonoBehaviour
     public void Initialize(E445Gameplay owner, E445Enemy attacker, Vector3 target, float hitDamage, float travelSpeed)
     {
         game = owner;
+        Camera targetCamera = Camera.main;
+        playerTarget = targetCamera != null ? targetCamera.transform : null;
         source = attacker;
         Vector3 delta = target - transform.position;
         direction = delta.sqrMagnitude > 0.001f ? delta.normalized : Vector3.forward;
@@ -31,8 +34,13 @@ public class E445Projectile : MonoBehaviour
         transform.Rotate(Vector3.one * 240f * Time.deltaTime, Space.Self);
         lifetime += Time.deltaTime;
 
-        Camera playerCamera = Camera.main;
-        if (playerCamera != null && Vector3.Distance(transform.position, playerCamera.transform.position) <= 1.05f)
+        if (playerTarget == null)
+        {
+            Camera targetCamera = Camera.main;
+            if (targetCamera != null) playerTarget = targetCamera.transform;
+        }
+        if (playerTarget != null &&
+            (transform.position - playerTarget.position).sqrMagnitude <= 1.1025f)
         {
             game.DamagePlayer(damage, "پرتابه انرژی نگهبان به تو برخورد کرد!", false, source);
             Destroy(gameObject);
