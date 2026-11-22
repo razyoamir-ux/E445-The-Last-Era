@@ -22,6 +22,7 @@ public class E445Enemy : MonoBehaviour
     private bool echoTrial;
     private int archetype;
     private Renderer bodyRenderer;
+    private Transform playerTarget;
     private Color baseColor;
     private bool initialized;
 
@@ -31,6 +32,8 @@ public class E445Enemy : MonoBehaviour
     public void Initialize(E445Gameplay owner, float hp, float hitDamage, float range, float interval, bool isElite = false, bool isEchoTrial = false, int enemyArchetype = 0)
     {
         game = owner;
+        Camera targetCamera = Camera.main;
+        playerTarget = targetCamera != null ? targetCamera.transform : null;
         archetype = Mathf.Clamp(enemyArchetype, 0, 2);
         float healthScale = archetype == 1 ? 0.78f : (archetype == 2 ? 1.55f : 1f);
         float damageScale = archetype == 1 ? 0.88f : (archetype == 2 ? 1.32f : 1f);
@@ -59,8 +62,13 @@ public class E445Enemy : MonoBehaviour
     {
         if (dead || !initialized || game == null || E445Gameplay.Instance != game) return;
         if (game.IsCombatFrozen) return;
-        Transform player = Camera.main != null ? Camera.main.transform : null;
-        if (player == null) return;
+        if (playerTarget == null)
+        {
+            Camera targetCamera = Camera.main;
+            if (targetCamera == null) return;
+            playerTarget = targetCamera.transform;
+        }
+        Transform player = playerTarget;
 
         if (elite && !enraged && health <= maximumHealth * 0.5f)
         {
