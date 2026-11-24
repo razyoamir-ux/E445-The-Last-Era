@@ -1,26 +1,93 @@
 using UnityEngine;
+using System.Collections.Generic;
 
 /// <summary>
-/// Lightweight, dodgeable energy projectile fired by chapter guardians.
-/// It has no voice or external asset dependency.
+/// Reusable, dodgeable energy projectile fired by chapter guardians.
+/// A small per-process pool avoids repeated primitive, collider and material allocation.
 /// </summary>
 public class E445Projectile : MonoBehaviour
 {
+    private const int MaximumPooledProjectiles = 32;
+    private static readonly Stack<E445Projectile> Pool = new Stack<E445Projectile>();
+    private static Material sharedBoltMaterial;
+
     private E445Gameplay game;
     private E445Enemy source;
+    private Transform playerTarget;
     private Vector3 direction;
     private float damage;
     private float speed;
     private float lifetime;
+    private bool isInPool;
 
-    public void Initialize(E445Gameplay owner, E445Enemy attacker, Vector3 target, float hitDamage, float travelSpeed)
+    public static E445Projectile Spawn(E445Gameplay owner, E445Enemy attacker,
+        Vector3 origin, Vector3 target, float hitDamage, float travelSpeed, Color boltColor)
+    {
+        if (owner == null) return null;
+
+        E445Projectile projectile = null;
+        while (Pool.Count > 0 && projectile == null)
+            projectile = Pool.Pop();
+
+        if (projectile == null)
+        {
+            GameObject boltObject = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            boltObject.name = "Guardian Energy Bolt";
+            Collider boltCollider = boltObject.GetComponent<Collider>();
+            if (boltCollider != null) boltCollider.enabled = false;
+            projectile = boltObject.AddComponent<E445Projectile>();
+        }
+
+        projectile.transform.SetParent(owner.transform, false);
+        projectile.transform.position = origin;
+        projectile.transform.localScale = Vector3.one * 0.42f;
+
+        Renderer boltRenderer = projectile.GetComponent<Renderer>();
+        if (boltRenderer != null)
+        {
+            Material boltMaterial = GetSharedBoltMaterial(boltColor);
+            if (boltMaterial != null) boltRenderer.sharedMaterial = boltMaterial;
+        }
+
+        projectile.gameObject.SetActive(true);
+        projectile.Initialize(owner, attacker, target, hitDamage, travelSpeed);
+        return projectile;
+    }
+
+    private static Material GetSharedBoltMaterial(Color color)
+    {
+        if (sharedBoltMaterial == null)
+        {
+            Shader shader = Shader.Find("Standard");
+            if (shader == null) shader = Shader.Find("Diffuse");
+            if (shader != null)
+            {
+                sharedBoltMaterial = new Material(shader);
+                sharedBoltMaterial.EnableKeyword("_EMISSION");
+            }
+        }
+
+        if (sharedBoltMaterial != null)
+        {
+            sharedBoltMaterial.color = color;
+            sharedBoltMaterial.SetColor("_EmissionColor", color * 1.8f);
+        }
+        return sharedBoltMaterial;
+    }
+
+    public void Initialize(E445Gameplay owner, E445Enemy attacker, Vector3 target,
+        float hitDamage, float travelSpeed)
     {
         game = owner;
         source = attacker;
+        Camera targetCamera = Camera.main;
+        playerTarget = targetCamera != null ? targetCamera.transform : null;
         Vector3 delta = target - transform.position;
         direction = delta.sqrMagnitude > 0.001f ? delta.normalized : Vector3.forward;
         damage = Mathf.Max(0f, hitDamage);
         speed = Mathf.Max(1f, travelSpeed);
+        lifetime = 0f;
+        isInPool = false;
     }
 
     private void Update()
@@ -31,14 +98,38 @@ public class E445Projectile : MonoBehaviour
         transform.Rotate(Vector3.one * 240f * Time.deltaTime, Space.Self);
         lifetime += Time.deltaTime;
 
-        Camera playerCamera = Camera.main;
-        if (playerCamera != null && Vector3.Distance(transform.position, playerCamera.transform.position) <= 1.05f)
+        if (playerTarget == null)
+        {
+            Camera targetCamera = Camera.main;
+            if (targetCamera != null) playerTarget = targetCamera.transform;
+        }
+        if (playerTarget != null &&
+            (transform.position - playerTarget.position).sqrMagnitude <= 1.1025f)
         {
             game.DamagePlayer(damage, "پرتابه انرژی نگهبان به تو برخورد کرد!", false, source);
-            Destroy(gameObject);
+            ReturnToPool();
             return;
         }
 
-        if (lifetime >= 3.5f) Destroy(gameObject);
+        if (lifetime >= 3.5f) ReturnToPool();
+    }
+
+    private void ReturnToPool()
+    {
+        if (isInPool) return;
+        isInPool = true;
+        game = null;
+        source = null;
+        playerTarget = null;
+        direction = Vector3.zero;
+        damage = 0f;
+        speed = 0f;
+        lifetime = 0f;
+
+        gameObject.SetActive(false);
+        if (Pool.Count < MaximumPooledProjectiles)
+            Pool.Push(this);
+        else
+            Destroy(gameObject);
     }
 }

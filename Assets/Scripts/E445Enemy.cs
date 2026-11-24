@@ -22,6 +22,9 @@ public class E445Enemy : MonoBehaviour
     private bool echoTrial;
     private int archetype;
     private Renderer bodyRenderer;
+    private MaterialPropertyBlock colorBlock;
+    private static readonly int ColorPropertyId = Shader.PropertyToID("_Color");
+    private Transform playerTarget;
     private Color baseColor;
     private bool initialized;
 
@@ -31,6 +34,8 @@ public class E445Enemy : MonoBehaviour
     public void Initialize(E445Gameplay owner, float hp, float hitDamage, float range, float interval, bool isElite = false, bool isEchoTrial = false, int enemyArchetype = 0)
     {
         game = owner;
+        Camera targetCamera = Camera.main;
+        playerTarget = targetCamera != null ? targetCamera.transform : null;
         archetype = Mathf.Clamp(enemyArchetype, 0, 2);
         float healthScale = archetype == 1 ? 0.78f : (archetype == 2 ? 1.55f : 1f);
         float damageScale = archetype == 1 ? 0.88f : (archetype == 2 ? 1.32f : 1f);
@@ -45,10 +50,10 @@ public class E445Enemy : MonoBehaviour
         bodyRenderer = GetComponent<Renderer>();
         if (bodyRenderer != null)
         {
-            baseColor = bodyRenderer.material.color;
+            baseColor = bodyRenderer.sharedMaterial != null ? bodyRenderer.sharedMaterial.color : Color.white;
             if (!elite && archetype == 1) baseColor = Color.Lerp(baseColor, new Color(0.22f, 0.85f, 0.78f), 0.3f);
             if (!elite && archetype == 2) baseColor = Color.Lerp(baseColor, new Color(0.85f, 0.34f, 0.18f), 0.32f);
-            bodyRenderer.material.color = baseColor;
+            SetBodyColor(baseColor);
         }
         if (!elite && archetype == 1) transform.localScale *= 0.82f;
         if (!elite && archetype == 2) transform.localScale *= 1.24f;
@@ -59,8 +64,13 @@ public class E445Enemy : MonoBehaviour
     {
         if (dead || !initialized || game == null || E445Gameplay.Instance != game) return;
         if (game.IsCombatFrozen) return;
-        Transform player = Camera.main != null ? Camera.main.transform : null;
-        if (player == null) return;
+        if (playerTarget == null)
+        {
+            Camera targetCamera = Camera.main;
+            if (targetCamera == null) return;
+            playerTarget = targetCamera.transform;
+        }
+        Transform player = playerTarget;
 
         if (elite && !enraged && health <= maximumHealth * 0.5f)
         {
@@ -70,7 +80,7 @@ public class E445Enemy : MonoBehaviour
             if (bodyRenderer != null)
             {
                 baseColor = Color.Lerp(baseColor, new Color(0.9f, 0.12f, 0.08f), 0.35f);
-                bodyRenderer.material.color = baseColor;
+                SetBodyColor(baseColor);
             }
         }
 
@@ -140,7 +150,16 @@ public class E445Enemy : MonoBehaviour
 
     private void SetFlash(Color color)
     {
-        if (bodyRenderer != null) bodyRenderer.material.color = color;
+        SetBodyColor(color);
+    }
+
+    private void SetBodyColor(Color color)
+    {
+        if (bodyRenderer == null) return;
+        if (colorBlock == null) colorBlock = new MaterialPropertyBlock();
+        bodyRenderer.GetPropertyBlock(colorBlock);
+        colorBlock.SetColor(ColorPropertyId, color);
+        bodyRenderer.SetPropertyBlock(colorBlock);
     }
 
     public void TakeDamage(float amount)
