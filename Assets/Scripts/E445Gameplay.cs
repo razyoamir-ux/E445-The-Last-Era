@@ -1788,29 +1788,14 @@ public class E445Gameplay : MonoBehaviour
 
     public void LaunchBossProjectile(E445Enemy source, float damageAmount, Vector3 origin)
     {
-        if (gameOver || victory) return;
-        Transform cameraTransform = playerCamera != null ? playerCamera.transform : null;
-        if (cameraTransform == null) return;
+        if (gameOver || victory || playerCamera == null) return;
 
-        GameObject projectile = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-        projectile.name = "Guardian Energy Bolt";
-        projectile.transform.position = origin;
-        projectile.transform.localScale = Vector3.one * 0.42f;
-        Renderer renderer = projectile.GetComponent<Renderer>();
         Color boltColor = E445SaveSystem.StoryChoice == 2
             ? new Color(1f, 0.18f, 0.08f)
             : new Color(0.12f, 0.82f, 1f);
-        if (renderer != null)
-        {
-            renderer.material = new Material(Shader.Find("Standard"));
-            renderer.material.color = boltColor;
-            renderer.material.EnableKeyword("_EMISSION");
-            renderer.material.SetColor("_EmissionColor", boltColor * 1.8f);
-        }
-        Collider collider = projectile.GetComponent<Collider>();
-        if (collider != null) Destroy(collider);
-        E445Projectile bolt = projectile.AddComponent<E445Projectile>();
-        bolt.Initialize(this, source, cameraTransform.position, damageAmount, 12f);
+        E445Projectile.Spawn(this, source, origin, playerCamera.transform.position,
+            damageAmount, 12f, boltColor);
+
         if (E445Audio.Instance != null) E445Audio.Instance.PlayWeaponPulse();
     }
 
