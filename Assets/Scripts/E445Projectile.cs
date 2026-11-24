@@ -44,7 +44,10 @@ public class E445Projectile : MonoBehaviour
 
         Renderer boltRenderer = projectile.GetComponent<Renderer>();
         if (boltRenderer != null)
-            boltRenderer.sharedMaterial = GetSharedBoltMaterial(boltColor);
+        {
+            Material boltMaterial = GetSharedBoltMaterial(boltColor);
+            if (boltMaterial != null) boltRenderer.sharedMaterial = boltMaterial;
+        }
 
         projectile.gameObject.SetActive(true);
         projectile.Initialize(owner, attacker, target, hitDamage, travelSpeed);
