@@ -142,6 +142,9 @@ public static class E445ModLoader
                         UnityEngine.Object.Destroy(instance);
                     }
                 }
+                // Roll back the quota as well as the instances. Otherwise one
+                // failed bundle could incorrectly consume the global prefab cap.
+                spawned = Mathf.Max(0, spawned - createdForBundle.Count);
                 if (bundle != null)
                 {
                     bundle.Unload(false);
