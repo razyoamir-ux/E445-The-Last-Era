@@ -21,6 +21,7 @@ public class E445Enemy : MonoBehaviour
     private bool rangedWindup;
     private bool echoTrial;
     private int archetype;
+    private int strafeSign;
     private Renderer bodyRenderer;
     private MaterialPropertyBlock colorBlock;
     private static readonly int ColorPropertyId = Shader.PropertyToID("_Color");
@@ -37,6 +38,7 @@ public class E445Enemy : MonoBehaviour
         Camera targetCamera = Camera.main;
         playerTarget = targetCamera != null ? targetCamera.transform : null;
         archetype = Mathf.Clamp(enemyArchetype, 0, 2);
+        strafeSign = Random.value < 0.5f ? -1 : 1;
         float healthScale = archetype == 1 ? 0.78f : (archetype == 2 ? 1.55f : 1f);
         float damageScale = archetype == 1 ? 0.88f : (archetype == 2 ? 1.32f : 1f);
         health = Mathf.Max(1f, hp * E445Settings.EnemyHealthMultiplier * healthScale);
@@ -137,7 +139,13 @@ public class E445Enemy : MonoBehaviour
             if (distanceSqr > 0.0001f)
             {
                 Vector3 direction = toPlayer.normalized;
-                transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(direction), Time.deltaTime * (elite ? 5f : 4f));
+                // Fast units flank at medium range instead of running in a straight line.
+                if (!elite && archetype == 1 && distanceSqr < 36f && distanceSqr > 9f)
+                {
+                    Vector3 lateral = Vector3.Cross(Vector3.up, direction) * strafeSign;
+                    direction = (direction * 0.58f + lateral * 0.82f).normalized;
+                }
+                transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(toPlayer.normalized), Time.deltaTime * (elite ? 5f : 4f));
                 transform.position += direction * moveSpeed * Time.deltaTime;
             }
             return;
@@ -198,6 +206,8 @@ public class E445Enemy : MonoBehaviour
     public void TakeDamage(float amount)
     {
         if (dead || amount <= 0f) return;
+        // Heavy units trade speed for durability; their armor reduces incoming damage.
+        if (!elite && archetype == 2) amount *= 0.82f;
         health -= amount;
         staggerTimer = elite ? 0.06f : 0.1f;
         if (health <= 0f)
