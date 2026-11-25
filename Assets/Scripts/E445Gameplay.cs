@@ -32,6 +32,7 @@ public class E445Gameplay : MonoBehaviour
     private bool victory;
     private bool endingAnimationActive;
     private bool paused;
+    private bool slowMotionEnabled;
     private GUIStyle hudStyle, subtitleStyle, titleStyle;
     private float elapsed;
     private int bossPhase = 1;
@@ -2146,13 +2147,20 @@ public class E445Gameplay : MonoBehaviour
         Cursor.visible = true;
     }
 
+    private void ToggleEasySlowMotion()
+    {
+        if (E445Settings.Difficulty != 0 || paused || victory || gameOver) return;
+        slowMotionEnabled = !slowMotionEnabled;
+        Time.timeScale = slowMotionEnabled ? 0.95f : 1f;
+    }
+
     private void TogglePause()
     {
         paused = !paused;
         if (paused) SaveSessionSnapshot();
         Cursor.lockState = paused ? CursorLockMode.None : CursorLockMode.Locked;
         Cursor.visible = paused;
-        Time.timeScale = paused ? 0f : 1f;
+        Time.timeScale = paused ? 0f : (slowMotionEnabled && E445Settings.Difficulty == 0 ? 0.95f : 1f);
     }
 
     private void RestartChapter()
@@ -2267,6 +2275,12 @@ public class E445Gameplay : MonoBehaviour
         else if (!paused)
         {
             GUI.Label(new Rect(Screen.width - 350, Screen.height - 34, 330, 24), "WASD حرکت | Space پرش | Q جاخالی | F فوران خونی | 1-3 سلاح | R بارگذاری | کلیک چپ حمله | راست دفع لحظه‌ای | E فعال‌سازی مُهر | Esc مکث", hudStyle);
+            if (E445Settings.Difficulty == 0 && !victory && !gameOver)
+            {
+                string slowLabel = slowMotionEnabled ? "حرکت آهسته: روشن (۵٪)" : "حرکت آهسته: خاموش";
+                if (GUI.Button(new Rect(Screen.width - 238, 58, 216, 36), slowLabel))
+                    ToggleEasySlowMotion();
+            }
         }
     }
 
