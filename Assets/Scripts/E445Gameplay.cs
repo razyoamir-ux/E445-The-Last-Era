@@ -11,6 +11,7 @@ public class E445Gameplay : MonoBehaviour
 {
     public static E445Gameplay Instance { get; private set; }
     private static readonly Dictionary<Color, Material> SharedColorMaterials = new Dictionary<Color, Material>();
+    private static Material sharedBloodFuelMaterial;
 
     private CharacterController controller;
     private Transform playerRoot;
@@ -1948,10 +1949,20 @@ public class E445Gameplay : MonoBehaviour
         Renderer renderer = blood.GetComponent<Renderer>();
         if (renderer != null)
         {
-            renderer.material = new Material(Shader.Find("Standard"));
-            renderer.material.color = new Color(0.85f, 0.025f, 0.06f);
-            renderer.material.EnableKeyword("_EMISSION");
-            renderer.material.SetColor("_EmissionColor", new Color(0.55f, 0.015f, 0.025f));
+            if (sharedBloodFuelMaterial == null)
+            {
+                Shader bloodShader = Shader.Find("Standard");
+                if (bloodShader != null)
+                {
+                    sharedBloodFuelMaterial = new Material(bloodShader);
+                    sharedBloodFuelMaterial.color = new Color(0.85f, 0.025f, 0.06f);
+                    sharedBloodFuelMaterial.EnableKeyword("_EMISSION");
+                    sharedBloodFuelMaterial.SetColor("_EmissionColor", new Color(0.55f, 0.015f, 0.025f));
+                    sharedBloodFuelMaterial.hideFlags = HideFlags.HideAndDontSave;
+                }
+            }
+            if (sharedBloodFuelMaterial != null)
+                renderer.sharedMaterial = sharedBloodFuelMaterial;
         }
         Destroy(blood.GetComponent<Collider>());
         blood.AddComponent<E445BloodCell>().Initialize(this, 35f);
