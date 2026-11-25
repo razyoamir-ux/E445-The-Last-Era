@@ -93,15 +93,16 @@ public class E445Enemy : MonoBehaviour
 
         Vector3 toPlayer = player.position - transform.position;
         toPlayer.y = 0f;
-        float distance = toPlayer.magnitude;
+        // Use squared distances for range checks; most frames do not need a square root.
+        float distanceSqr = toPlayer.sqrMagnitude;
         float normalSpeed = archetype == 1 ? 2.65f : (archetype == 2 ? 1.15f : 1.65f);
         float moveSpeed = elite ? (enraged ? 2.8f : 2.15f) : (enraged ? normalSpeed * 1.22f : normalSpeed);
         float engagementRange = elite ? 9f : attackRange;
-        if (distance > engagementRange)
+        if (distanceSqr > engagementRange * engagementRange)
         {
             windupTimer = 0f;
             SetFlash(baseColor);
-            if (distance > 0.01f)
+            if (distanceSqr > 0.0001f)
             {
                 Vector3 direction = toPlayer.normalized;
                 transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(direction), Time.deltaTime * (elite ? 5f : 4f));
@@ -123,7 +124,7 @@ public class E445Enemy : MonoBehaviour
                 {
                     game.LaunchBossProjectile(this, damage * 0.85f, transform.position + Vector3.up * 1.25f);
                 }
-                else if (distance <= attackRange + 0.6f)
+                else if (distanceSqr <= (attackRange + 0.6f) * (attackRange + 0.6f))
                 {
                     game.DamagePlayer(damage, elite ? "ضربه سنگین نگهبان فصل به تو برخورد کرد!" : "ضربه نگهبان به تو برخورد کرد!", false, this);
                 }
@@ -140,7 +141,7 @@ public class E445Enemy : MonoBehaviour
             SetFlash(baseColor);
             if (attackTimer <= 0f)
             {
-                rangedWindup = elite && distance > 3.2f;
+                rangedWindup = elite && distanceSqr > 10.24f; // 3.2 units squared.
                 windupTimer = elite ? (rangedWindup ? (enraged ? 0.55f : 0.82f) : (enraged ? 0.42f : 0.64f)) : 0.58f;
                 if (elite && rangedWindup)
                     game.ShowCombatMessage("باس انرژی جمع می‌کند؛ از مسیر موج دور شو!");
