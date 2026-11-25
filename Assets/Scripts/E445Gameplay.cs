@@ -180,6 +180,8 @@ public class E445Gameplay : MonoBehaviour
             StartSurvivalWave();
         }
         CreateWeaponViewModel();
+        int loadedModPrefabs = E445ModLoader.LoadEnabledMods();
+        if (loadedModPrefabs > 0) ShowSubtitle(loadedModPrefabs + " بخش ماد بارگذاری شد.", 3f);
         if (survivalMode) ShowSubtitle("میدان بقا: ده موج دشمن؛ هر موج سخت‌تر از قبلی. تا آخر دوام بیاور!", 5f);
         else ShowSubtitle(chapterIndex == 2 ? "E445: شهر بی‌نام... انگار خاطرات اینجا زنده‌اند." : chapterIndex == 3 ? "E445: کتابخانه فراموش‌شدگان... هر کتاب، خاطره یک زندگی است." : chapterIndex == 4 ? "E445: هفت دروازه... هر کدام یک انتخاب، هر انتخاب بهایی دارد." : chapterIndex == 5 ? "E445: سازندگانم حقیقت را پنهان کردند؛ اینجا رد خون آن‌هاست." : chapterIndex == 6 ? "E445: فرمان آخر فعال شده؛ باید پیش از پاک‌سازی، آن را متوقف کنم." : "E445: اینجا کجاست؟ چرا صدایم... در ذهنم است؟", 5f);
         Cursor.lockState = CursorLockMode.Locked;
