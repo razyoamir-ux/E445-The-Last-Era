@@ -3,7 +3,7 @@ using UnityEngine;
 /// <summary>Stylized main menu and settings. Character and boss dialogue is intentionally authored by the project owner.</summary>
 public class E445Menu : MonoBehaviour
 {
-    private enum Page { Main, Chapters, Settings, Credits, Armory, Statistics }
+    private enum Page { Main, Chapters, Settings, Credits, Armory, Statistics, Mods }
     private Page page = Page.Main;
     private GUIStyle title, button, small, panel, label;
     private Texture2D background;
@@ -54,6 +54,7 @@ public class E445Menu : MonoBehaviour
             if (MenuButton(x, y += mainGap, w, "انتخاب فصل‌ها")) page = Page.Chapters;
             if (MenuButton(x, y += mainGap, w, "میدان بقا | ۱۰ موج")) { started = true; E445Gameplay.BeginSurvival(); }
             if (MenuButton(x, y += mainGap, w, "زرادخانه")) page = Page.Armory;
+            if (MenuButton(x, y += mainGap, w, "مدیریت مادها")) page = Page.Mods;
             if (MenuButton(x, y += mainGap, w, "تنظیمات")) page = Page.Settings;
             if (MenuButton(x, y += mainGap, w, "آمار و دستاوردها")) page = Page.Statistics;
             if (MenuButton(x, y += mainGap, w, "درباره بازی")) page = Page.Credits;
@@ -102,6 +103,31 @@ public class E445Menu : MonoBehaviour
             if (GUI.Button(new Rect(24, 232, 145, 42), "ذخیره")) SaveSettings();
             if (GUI.Button(new Rect(180, 232, 145, 42), "بازگشت")) { SaveSettings(); page = Page.Main; }
             GUI.EndGroup();
+        }
+        else if (page == Page.Mods)
+        {
+            string[] modFiles = E445ModLoader.GetModFiles();
+            float panelHeight = Mathf.Min(Screen.height - y - 42f, 420f);
+            GUI.Box(new Rect(x, y, w, panelHeight), "مدیریت مادهای E445");
+            GUI.Label(new Rect(x + 18, y + 34, w - 36, 42), "فایل‌های .e445mod یا .unity3d را در پوشه زیر قرار بده:", small);
+            GUI.Label(new Rect(x + 18, y + 78, w - 36, 44), E445ModLoader.ModsDirectory, small);
+            GUI.Label(new Rect(x + 18, y + 120, w - 36, 26), "فقط AssetBundleهای سازگار با Unity 2020.3 پشتیبانی می‌شوند.", small);
+            int visible = Mathf.Min(modFiles.Length, 5);
+            for (int i = 0; i < visible; i++)
+            {
+                float rowY = y + 154f + i * 38f;
+                string file = modFiles[i];
+                bool enabled = E445ModLoader.IsEnabled(file);
+                string caption = (enabled ? "[روشن] " : "[خاموش] ") + System.IO.Path.GetFileName(file);
+                if (GUI.Button(new Rect(x + 22, rowY, w - 44, 32), caption))
+                    E445ModLoader.SetEnabled(file, !enabled);
+            }
+            if (modFiles.Length == 0)
+                GUI.Label(new Rect(x + 20, y + 165, w - 40, 48), "هنوز مادی نصب نشده است. فایل ماد را در پوشه بالا کپی کن.", small);
+            else if (modFiles.Length > visible)
+                GUI.Label(new Rect(x + 20, y + 154f + visible * 38f, w - 40, 24), "برای سبک ماندن منو، فقط ۵ ماد اول نمایش داده می‌شوند.", small);
+            GUI.Label(new Rect(x + 20, y + panelHeight - 66f, w - 40, 36), "مادهای فعال هنگام شروع مرحله بارگذاری می‌شوند؛ برای اعمال تغییر، مرحله را دوباره آغاز کن.", small);
+            if (MenuButton(x, y + panelHeight - 48f, w, "بازگشت")) page = Page.Main;
         }
         else if (page == Page.Armory)
         {
