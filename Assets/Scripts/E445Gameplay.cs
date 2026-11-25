@@ -360,6 +360,24 @@ public class E445Gameplay : MonoBehaviour
             if (finCollider != null) Destroy(finCollider);
         }
 
+        // A bright front-facing weakpoint gives the player a clear combat target.
+        GameObject core = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        core.name = "Guardian Exposed Core";
+        core.transform.SetParent(elite.transform, false);
+        core.transform.localPosition = new Vector3(0f, 0.12f, 0.92f);
+        core.transform.localScale = new Vector3(0.48f, 0.48f, 0.24f);
+        Collider coreCollider = core.GetComponent<Collider>();
+        if (coreCollider != null) Destroy(coreCollider);
+        SetColor(core, new Color(1f, 0.22f, 0.075f));
+        Renderer coreRenderer = core.GetComponent<Renderer>();
+        if (coreRenderer != null && coreRenderer.sharedMaterial != null)
+        {
+            coreRenderer.material = new Material(coreRenderer.sharedMaterial);
+            coreRenderer.material.EnableKeyword("_EMISSION");
+            coreRenderer.material.SetColor("_EmissionColor", new Color(1f, 0.12f, 0.035f) * 1.6f);
+        }
+        core.AddComponent<E445BossCorePulse>();
+
         E445Enemy ai = elite.AddComponent<E445Enemy>();
         ai.Initialize(this, hp, damage, 2.8f, 2.1f, true);
         campaignBoss = elite.transform;
