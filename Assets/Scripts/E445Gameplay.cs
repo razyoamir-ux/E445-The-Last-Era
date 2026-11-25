@@ -209,6 +209,8 @@ public class E445Gameplay : MonoBehaviour
             SetColor(pillar, new Color(0.16f, 0.19f, 0.25f));
         }
 
+        BuildArenaDressing();
+
         GameObject lightObject = new GameObject("Arena Moonlight");
         Light light = lightObject.AddComponent<Light>();
         light.type = LightType.Directional;
@@ -1225,6 +1227,68 @@ public class E445Gameplay : MonoBehaviour
         if (extractionBeacon == null || memoryFragments == null || fragmentsCollected < memoryFragments.Length || enemiesRemaining > 0) return;
         if (Vector3.Distance(playerRoot.position, extractionBeacon.position) <= 2.8f)
             Win();
+    }
+
+    private void BuildArenaDressing()
+    {
+        // Small, collider-free industrial details add depth without expensive real-time lights.
+        Color steel = new Color(0.075f, 0.085f, 0.105f);
+        Color warningRed = new Color(0.72f, 0.035f, 0.055f);
+        for (int i = 0; i < 4; i++)
+        {
+            float x = (i < 2 ? -1f : 1f) * 15.4f;
+            float z = (i % 2 == 0 ? -1f : 1f) * 15.4f;
+            GameObject support = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            support.name = "Arena Industrial Support";
+            support.transform.position = new Vector3(x, 2.2f, z);
+            support.transform.localScale = new Vector3(0.48f, 4.4f, 0.48f);
+            Collider supportCollider = support.GetComponent<Collider>();
+            if (supportCollider != null) Destroy(supportCollider);
+            SetColor(support, steel);
+
+            GameObject warning = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            warning.name = "Arena Red Warning Strip";
+            warning.transform.position = new Vector3(x * 0.985f, 1.8f, z * 0.985f);
+            warning.transform.localScale = new Vector3(0.54f, 0.12f, 0.54f);
+            Collider warningCollider = warning.GetComponent<Collider>();
+            if (warningCollider != null) Destroy(warningCollider);
+            SetGlowColor(warning, warningRed);
+        }
+
+        for (int i = -1; i <= 1; i++)
+        {
+            GameObject floorMark = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            floorMark.name = "Arena Floor Inlay";
+            floorMark.transform.position = new Vector3(i * 4.5f, -0.035f, 12.2f);
+            floorMark.transform.localScale = new Vector3(2.8f, 0.025f, 0.12f);
+            Collider markCollider = floorMark.GetComponent<Collider>();
+            if (markCollider != null) Destroy(markCollider);
+            SetGlowColor(floorMark, warningRed * 0.7f);
+        }
+
+        for (int i = 0; i < 2; i++)
+        {
+            GameObject overhead = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            overhead.name = "Arena Overhead Steel Beam";
+            overhead.transform.position = new Vector3(i == 0 ? -8f : 8f, 5.2f, 5f);
+            overhead.transform.localScale = new Vector3(0.22f, 0.22f, 19f);
+            Collider beamCollider = overhead.GetComponent<Collider>();
+            if (beamCollider != null) Destroy(beamCollider);
+            SetColor(overhead, steel);
+        }
+    }
+
+    private void SetGlowColor(GameObject obj, Color color)
+    {
+        SetColor(obj, color);
+        Renderer renderer = obj.GetComponent<Renderer>();
+        if (renderer == null || renderer.sharedMaterial == null) return;
+        Material material = renderer.sharedMaterial;
+        if (material.HasProperty("_EmissionColor"))
+        {
+            material.EnableKeyword("_EMISSION");
+            material.SetColor("_EmissionColor", color * 1.35f);
+        }
     }
 
     private void SetColor(GameObject obj, Color color)
