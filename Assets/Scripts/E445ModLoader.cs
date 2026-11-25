@@ -65,6 +65,21 @@ public static class E445ModLoader
         PlayerPrefs.Save();
     }
 
+    /// <summary>
+    /// Releases the current gameplay session's spawned mod objects and bundle file data.
+    /// Call when the owning gameplay root is destroyed to avoid retaining bundles in the menu.
+    /// </summary>
+    public static void ReleaseSession()
+    {
+        for (int i = 0; i < SpawnedObjects.Count; i++)
+            if (SpawnedObjects[i] != null) UnityEngine.Object.Destroy(SpawnedObjects[i]);
+        SpawnedObjects.Clear();
+
+        for (int i = 0; i < LoadedBundles.Count; i++)
+            if (LoadedBundles[i] != null) LoadedBundles[i].Unload(false);
+        LoadedBundles.Clear();
+    }
+
     public static int LoadEnabledMods(Transform parent)
     {
         EnsureDirectory();
