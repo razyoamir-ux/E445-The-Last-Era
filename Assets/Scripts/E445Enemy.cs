@@ -182,7 +182,9 @@ public class E445Enemy : MonoBehaviour
             if (attackTimer <= 0f)
             {
                 rangedWindup = elite && distanceSqr > 10.24f; // 3.2 units squared.
-                windupTimer = elite ? (rangedWindup ? (enraged ? 0.55f : 0.82f) : (enraged ? 0.42f : 0.64f)) : 0.58f;
+                windupTimer = elite
+                    ? (rangedWindup ? (enraged ? 0.55f : 0.82f) : (enraged ? 0.42f : 0.64f))
+                    : (archetype == 1 ? 0.42f : (archetype == 2 ? 0.82f : 0.58f));
                 if (elite && rangedWindup)
                     game.ShowCombatMessage("باس انرژی جمع می‌کند؛ از مسیر موج دور شو!");
             }
