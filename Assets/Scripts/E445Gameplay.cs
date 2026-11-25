@@ -2298,6 +2298,9 @@ public class E445Gameplay : MonoBehaviour
     {
         if (Instance == this)
         {
+            // Release AssetBundle data when leaving gameplay so the main menu
+            // does not retain memory from the previous modded session.
+            E445ModLoader.ReleaseSession();
             Instance = null;
             Time.timeScale = 1f;
         }
