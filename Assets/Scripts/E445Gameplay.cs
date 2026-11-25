@@ -225,6 +225,7 @@ public class E445Gameplay : MonoBehaviour
         controller.radius = 0.36f;
         controller.center = new Vector3(0, 0.9f, 0);
         playerCamera = new GameObject("Player Camera").AddComponent<Camera>();
+        playerCamera.gameObject.AddComponent<E445RetroVisuals>();
         playerCamera.transform.SetParent(player.transform);
         playerCamera.transform.localPosition = new Vector3(0, 1.58f, 0);
         playerCamera.fieldOfView = 75f;
@@ -404,6 +405,7 @@ public class E445Gameplay : MonoBehaviour
         controller.radius = 0.36f;
         controller.center = new Vector3(0f, 0.9f, 0f);
         playerCamera = new GameObject("Player Camera").AddComponent<Camera>();
+        playerCamera.gameObject.AddComponent<E445RetroVisuals>();
         playerCamera.transform.SetParent(player.transform);
         playerCamera.transform.localPosition = new Vector3(0f, 1.58f, 0f);
         playerCamera.fieldOfView = 75f;
@@ -501,6 +503,7 @@ public class E445Gameplay : MonoBehaviour
         controller.radius = 0.36f;
         controller.center = new Vector3(0f, 0.9f, 0f);
         playerCamera = new GameObject("Player Camera").AddComponent<Camera>();
+        playerCamera.gameObject.AddComponent<E445RetroVisuals>();
         playerCamera.transform.SetParent(player.transform);
         playerCamera.transform.localPosition = new Vector3(0f, 1.58f, 0f);
         playerCamera.fieldOfView = 75f;
@@ -566,6 +569,7 @@ public class E445Gameplay : MonoBehaviour
         controller = player.AddComponent<CharacterController>();
         controller.height = 1.8f; controller.radius = 0.36f; controller.center = new Vector3(0f, 0.9f, 0f);
         playerCamera = new GameObject("Player Camera").AddComponent<Camera>();
+        playerCamera.gameObject.AddComponent<E445RetroVisuals>();
         playerCamera.transform.SetParent(player.transform);
         playerCamera.transform.localPosition = new Vector3(0f, 1.58f, 0f);
         playerCamera.fieldOfView = 75f; playerCamera.farClipPlane = 90f; playerCamera.nearClipPlane = 0.08f;
@@ -678,6 +682,7 @@ public class E445Gameplay : MonoBehaviour
         controller = player.AddComponent<CharacterController>();
         controller.height = 1.8f; controller.radius = 0.36f; controller.center = new Vector3(0f, 0.9f, 0f);
         playerCamera = new GameObject("Player Camera").AddComponent<Camera>();
+        playerCamera.gameObject.AddComponent<E445RetroVisuals>();
         playerCamera.transform.SetParent(player.transform); playerCamera.transform.localPosition = new Vector3(0f, 1.58f, 0f);
         playerCamera.fieldOfView = 75f; playerCamera.farClipPlane = 95f; playerCamera.nearClipPlane = 0.08f;
         playerCamera.tag = "MainCamera";
@@ -764,6 +769,7 @@ public class E445Gameplay : MonoBehaviour
         controller = player.AddComponent<CharacterController>();
         controller.height = 1.8f; controller.radius = 0.36f; controller.center = new Vector3(0f, 0.9f, 0f);
         playerCamera = new GameObject("Player Camera").AddComponent<Camera>();
+        playerCamera.gameObject.AddComponent<E445RetroVisuals>();
         playerCamera.transform.SetParent(player.transform); playerCamera.transform.localPosition = new Vector3(0f, 1.58f, 0f);
         playerCamera.fieldOfView = 75f; playerCamera.farClipPlane = 100f; playerCamera.nearClipPlane = 0.08f;
         playerCamera.tag = "MainCamera";
@@ -833,6 +839,7 @@ public class E445Gameplay : MonoBehaviour
         controller = player.AddComponent<CharacterController>();
         controller.height = 1.8f; controller.radius = 0.36f; controller.center = new Vector3(0f, 0.9f, 0f);
         playerCamera = new GameObject("Player Camera").AddComponent<Camera>();
+        playerCamera.gameObject.AddComponent<E445RetroVisuals>();
         playerCamera.transform.SetParent(player.transform);
         playerCamera.transform.localPosition = new Vector3(0f, 1.58f, 0f);
         playerCamera.fieldOfView = 75f; playerCamera.farClipPlane = 100f; playerCamera.nearClipPlane = 0.08f;
