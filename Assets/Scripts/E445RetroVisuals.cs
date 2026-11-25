@@ -18,7 +18,8 @@ public sealed class E445RetroVisuals : MonoBehaviour
 
     private void OnEnable()
     {
-        Shader shader = Shader.Find(ShaderName);
+        Shader shader = Resources.Load<Shader>("Shaders/E445RetroPSX");
+        if (shader == null) shader = Shader.Find(ShaderName);
         if (shader == null)
         {
             enabled = false;
