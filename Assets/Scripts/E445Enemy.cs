@@ -57,7 +57,39 @@ public class E445Enemy : MonoBehaviour
         }
         if (!elite && archetype == 1) transform.localScale *= 0.82f;
         if (!elite && archetype == 2) transform.localScale *= 1.24f;
+        if (!elite) BuildEnemyArmor();
         initialized = true;
+    }
+
+    private void BuildEnemyArmor()
+    {
+        Color armorColor = archetype == 1
+            ? new Color(0.12f, 0.58f, 0.58f)
+            : (archetype == 2 ? new Color(0.52f, 0.19f, 0.12f) : new Color(0.19f, 0.24f, 0.32f));
+        CreateArmorPiece("Shoulder Plate L", new Vector3(-0.34f, 0.48f, 0f), new Vector3(0.34f, 0.28f, 0.42f), armorColor, -12f);
+        CreateArmorPiece("Shoulder Plate R", new Vector3(0.34f, 0.48f, 0f), new Vector3(0.34f, 0.28f, 0.42f), armorColor, 12f);
+        CreateArmorPiece("Chest Signal", new Vector3(0f, 0.12f, 0.39f), new Vector3(0.16f, 0.34f, 0.055f),
+            archetype == 1 ? new Color(0.22f, 0.95f, 0.88f) : (archetype == 2 ? new Color(1f, 0.28f, 0.12f) : new Color(0.72f, 0.16f, 0.2f)), 0f);
+    }
+
+    private void CreateArmorPiece(string pieceName, Vector3 localPosition, Vector3 localScale, Color color, float yaw)
+    {
+        GameObject piece = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        piece.name = pieceName;
+        piece.transform.SetParent(transform, false);
+        piece.transform.localPosition = localPosition;
+        piece.transform.localScale = localScale;
+        piece.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+        Collider pieceCollider = piece.GetComponent<Collider>();
+        if (pieceCollider != null) Destroy(pieceCollider);
+        Renderer pieceRenderer = piece.GetComponent<Renderer>();
+        if (pieceRenderer != null)
+        {
+            if (colorBlock == null) colorBlock = new MaterialPropertyBlock();
+            pieceRenderer.GetPropertyBlock(colorBlock);
+            colorBlock.SetColor(ColorPropertyId, color);
+            pieceRenderer.SetPropertyBlock(colorBlock);
+        }
     }
 
     private void Update()
