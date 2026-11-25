@@ -10,6 +10,7 @@ public class E445Projectile : MonoBehaviour
     private const int MaximumPooledProjectiles = 32;
     private static readonly Stack<E445Projectile> Pool = new Stack<E445Projectile>();
     private static Material sharedBoltMaterial;
+    private static MaterialPropertyBlock boltProperties;
 
     private E445Gameplay game;
     private E445Enemy source;
@@ -43,12 +44,12 @@ public class E445Projectile : MonoBehaviour
         projectile.transform.position = origin;
         projectile.transform.localScale = Vector3.one * 0.42f;
 
-        Renderer boltRenderer = projectile.GetComponent<Renderer>();
-        if (boltRenderer != null)
-        {
-            Material boltMaterial = GetSharedBoltMaterial(boltColor);
-            if (boltMaterial != null) boltRenderer.sharedMaterial = boltMaterial;
-        }
+        Material boltMaterial = GetSharedBoltMaterial();
+        ApplyBoltColor(projectile.GetComponent<Renderer>(), boltColor, boltMaterial);
+        Renderer[] finRenderers = projectile.GetComponentsInChildren<Renderer>(true);
+        for (int i = 0; i < finRenderers.Length; i++)
+            if (finRenderers[i] != projectile.GetComponent<Renderer>())
+                ApplyBoltColor(finRenderers[i], boltColor, boltMaterial);
 
         projectile.gameObject.SetActive(true);
         projectile.Initialize(owner, attacker, target, hitDamage, travelSpeed);
@@ -57,7 +58,7 @@ public class E445Projectile : MonoBehaviour
 
     private void BuildBoltSilhouette()
     {
-        Material material = GetSharedBoltMaterial(new Color(1f, 0.2f, 0.12f));
+        Material material = GetSharedBoltMaterial();
         CreateBoltFin("Bolt Fin A", new Vector3(0f, 0f, -0.34f), new Vector3(0.075f, 0.34f, 0.12f), 45f, material);
         CreateBoltFin("Bolt Fin B", new Vector3(0f, 0f, -0.34f), new Vector3(0.075f, 0.34f, 0.12f), -45f, material);
     }
@@ -76,7 +77,7 @@ public class E445Projectile : MonoBehaviour
         if (finRenderer != null && material != null) finRenderer.sharedMaterial = material;
     }
 
-    private static Material GetSharedBoltMaterial(Color color)
+    private static Material GetSharedBoltMaterial()
     {
         if (sharedBoltMaterial == null)
         {
@@ -86,15 +87,22 @@ public class E445Projectile : MonoBehaviour
             {
                 sharedBoltMaterial = new Material(shader);
                 sharedBoltMaterial.EnableKeyword("_EMISSION");
+                sharedBoltMaterial.color = Color.white;
             }
         }
 
-        if (sharedBoltMaterial != null)
-        {
-            sharedBoltMaterial.color = color;
-            sharedBoltMaterial.SetColor("_EmissionColor", color * 1.8f);
-        }
         return sharedBoltMaterial;
+    }
+
+    private static void ApplyBoltColor(Renderer target, Color color, Material material)
+    {
+        if (target == null || material == null) return;
+        target.sharedMaterial = material;
+        if (boltProperties == null) boltProperties = new MaterialPropertyBlock();
+        target.GetPropertyBlock(boltProperties);
+        boltProperties.SetColor("_Color", color);
+        boltProperties.SetColor("_EmissionColor", color * 1.8f);
+        target.SetPropertyBlock(boltProperties);
     }
 
     public void Initialize(E445Gameplay owner, E445Enemy attacker, Vector3 target,
