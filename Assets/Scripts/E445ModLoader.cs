@@ -1,0 +1,109 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+
+/// <summary>
+/// Loads optional Unity AssetBundles from the user's Mods folder.
+/// Supported bundles contain prefabs whose names begin with E445Mod_.
+/// Managed assemblies/DLL mods are intentionally not loaded.
+/// </summary>
+public static class E445ModLoader
+{
+    private const string EnabledPrefix = "e445_mod_enabled_";
+    private static readonly List<AssetBundle> LoadedBundles = new List<AssetBundle>();
+    private static string modsDirectory;
+
+    public static string ModsDirectory
+    {
+        get
+        {
+            EnsureDirectory();
+            return modsDirectory;
+        }
+    }
+
+    private static void EnsureDirectory()
+    {
+        if (string.IsNullOrEmpty(modsDirectory))
+            modsDirectory = Path.Combine(Application.persistentDataPath, "Mods");
+        if (!Directory.Exists(modsDirectory))
+            Directory.CreateDirectory(modsDirectory);
+    }
+
+    public static string[] GetModFiles()
+    {
+        EnsureDirectory();
+        string[] files = Directory.GetFiles(modsDirectory, "*", SearchOption.TopDirectoryOnly);
+        List<string> supported = new List<string>();
+        for (int i = 0; i < files.Length; i++)
+        {
+            string extension = Path.GetExtension(files[i]).ToLowerInvariant();
+            if (extension == ".e445mod" || extension == ".unity3d")
+                supported.Add(files[i]);
+        }
+        supported.Sort(StringComparer.OrdinalIgnoreCase);
+        return supported.ToArray();
+    }
+
+    private static string PreferenceKey(string filePath)
+    {
+        return EnabledPrefix + Path.GetFileName(filePath).ToLowerInvariant();
+    }
+
+    public static bool IsEnabled(string filePath)
+    {
+        return PlayerPrefs.GetInt(PreferenceKey(filePath), 0) == 1;
+    }
+
+    public static void SetEnabled(string filePath, bool enabled)
+    {
+        PlayerPrefs.SetInt(PreferenceKey(filePath), enabled ? 1 : 0);
+        PlayerPrefs.Save();
+    }
+
+    public static int LoadEnabledMods()
+    {
+        EnsureDirectory();
+        for (int i = 0; i < LoadedBundles.Count; i++)
+            if (LoadedBundles[i] != null) LoadedBundles[i].Unload(false);
+        LoadedBundles.Clear();
+
+        string[] files = GetModFiles();
+        int spawned = 0;
+        for (int i = 0; i < files.Length; i++)
+        {
+            if (!IsEnabled(files[i])) continue;
+            AssetBundle bundle = null;
+            try
+            {
+                bundle = AssetBundle.LoadFromFile(files[i]);
+                if (bundle == null)
+                {
+                    Debug.LogWarning("E445: Could not load mod bundle: " + Path.GetFileName(files[i]));
+                    continue;
+                }
+                LoadedBundles.Add(bundle);
+                GameObject[] prefabs = bundle.LoadAllAssets<GameObject>();
+                for (int p = 0; p < prefabs.Length; p++)
+                {
+                    if (prefabs[p] == null || !prefabs[p].name.StartsWith("E445Mod_", StringComparison.Ordinal))
+                        continue;
+                    UnityEngine.Object.Instantiate(prefabs[p]);
+                    spawned++;
+                }
+                Debug.Log("E445: Loaded mod " + Path.GetFileName(files[i]) + " (" + prefabs.Length + " prefab assets).");
+            }
+            catch (Exception ex)
+            {
+                if (bundle != null)
+                {
+                    bundle.Unload(false);
+                    LoadedBundles.Remove(bundle);
+                }
+                Debug.LogWarning("E445: Mod load failed for " + Path.GetFileName(files[i]) + ": " + ex.Message);
+            }
+        }
+        return spawned;
+    }
+}
