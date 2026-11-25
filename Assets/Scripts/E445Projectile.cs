@@ -36,6 +36,7 @@ public class E445Projectile : MonoBehaviour
             Collider boltCollider = boltObject.GetComponent<Collider>();
             if (boltCollider != null) boltCollider.enabled = false;
             projectile = boltObject.AddComponent<E445Projectile>();
+            projectile.BuildBoltSilhouette();
         }
 
         projectile.transform.SetParent(owner.transform, false);
@@ -52,6 +53,27 @@ public class E445Projectile : MonoBehaviour
         projectile.gameObject.SetActive(true);
         projectile.Initialize(owner, attacker, target, hitDamage, travelSpeed);
         return projectile;
+    }
+
+    private void BuildBoltSilhouette()
+    {
+        Material material = GetSharedBoltMaterial(new Color(1f, 0.2f, 0.12f));
+        CreateBoltFin("Bolt Fin A", new Vector3(0f, 0f, -0.34f), new Vector3(0.075f, 0.34f, 0.12f), 45f, material);
+        CreateBoltFin("Bolt Fin B", new Vector3(0f, 0f, -0.34f), new Vector3(0.075f, 0.34f, 0.12f), -45f, material);
+    }
+
+    private void CreateBoltFin(string finName, Vector3 localPosition, Vector3 localScale, float roll, Material material)
+    {
+        GameObject fin = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        fin.name = finName;
+        fin.transform.SetParent(transform, false);
+        fin.transform.localPosition = localPosition;
+        fin.transform.localScale = localScale;
+        fin.transform.localRotation = Quaternion.Euler(0f, 0f, roll);
+        Collider finCollider = fin.GetComponent<Collider>();
+        if (finCollider != null) finCollider.enabled = false;
+        Renderer finRenderer = fin.GetComponent<Renderer>();
+        if (finRenderer != null && material != null) finRenderer.sharedMaterial = material;
     }
 
     private static Material GetSharedBoltMaterial(Color color)
