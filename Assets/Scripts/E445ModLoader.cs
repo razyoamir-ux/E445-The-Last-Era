@@ -83,8 +83,17 @@ public static class E445ModLoader
             if (!IsEnabled(files[i])) continue;
             processedBundles++;
             AssetBundle bundle = null;
+            List<GameObject> createdForBundle = new List<GameObject>();
             try
             {
+                // Reject unexpectedly large bundles before Unity allocates their asset data.
+                FileInfo bundleInfo = new FileInfo(files[i]);
+                if (!bundleInfo.Exists || bundleInfo.Length <= 0 || bundleInfo.Length > 32L * 1024L * 1024L)
+                {
+                    Debug.LogWarning("E445: Mod bundle skipped (missing, empty, or larger than 32 MB): " + Path.GetFileName(files[i]));
+                    continue;
+                }
+
                 bundle = AssetBundle.LoadFromFile(files[i]);
                 if (bundle == null)
                 {
@@ -101,6 +110,7 @@ public static class E445ModLoader
                         ? UnityEngine.Object.Instantiate(prefabs[p], parent, false)
                         : UnityEngine.Object.Instantiate(prefabs[p]);
                     SpawnedObjects.Add(instance);
+                    createdForBundle.Add(instance);
                     spawned++;
                     if (spawned >= MaximumSpawnedPrefabs) break;
                 }
@@ -108,6 +118,15 @@ public static class E445ModLoader
             }
             catch (Exception ex)
             {
+                for (int created = 0; created < createdForBundle.Count; created++)
+                {
+                    GameObject instance = createdForBundle[created];
+                    if (instance != null)
+                    {
+                        SpawnedObjects.Remove(instance);
+                        UnityEngine.Object.Destroy(instance);
+                    }
+                }
                 if (bundle != null)
                 {
                     bundle.Unload(false);
