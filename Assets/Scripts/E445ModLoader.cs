@@ -11,7 +11,10 @@ using UnityEngine;
 public static class E445ModLoader
 {
     private const string EnabledPrefix = "e445_mod_enabled_";
+    private const int MaximumModFiles = 8;
+    private const int MaximumSpawnedPrefabs = 24;
     private static readonly List<AssetBundle> LoadedBundles = new List<AssetBundle>();
+    private static readonly List<GameObject> SpawnedObjects = new List<GameObject>();
     private static string modsDirectory;
 
     public static string ModsDirectory
@@ -62,18 +65,23 @@ public static class E445ModLoader
         PlayerPrefs.Save();
     }
 
-    public static int LoadEnabledMods()
+    public static int LoadEnabledMods(Transform parent)
     {
         EnsureDirectory();
+        for (int i = 0; i < SpawnedObjects.Count; i++)
+            if (SpawnedObjects[i] != null) UnityEngine.Object.Destroy(SpawnedObjects[i]);
+        SpawnedObjects.Clear();
         for (int i = 0; i < LoadedBundles.Count; i++)
             if (LoadedBundles[i] != null) LoadedBundles[i].Unload(false);
         LoadedBundles.Clear();
 
         string[] files = GetModFiles();
         int spawned = 0;
-        for (int i = 0; i < files.Length; i++)
+        int processedBundles = 0;
+        for (int i = 0; i < files.Length && processedBundles < MaximumModFiles && spawned < MaximumSpawnedPrefabs; i++)
         {
             if (!IsEnabled(files[i])) continue;
+            processedBundles++;
             AssetBundle bundle = null;
             try
             {
@@ -89,8 +97,12 @@ public static class E445ModLoader
                 {
                     if (prefabs[p] == null || !prefabs[p].name.StartsWith("E445Mod_", StringComparison.Ordinal))
                         continue;
-                    UnityEngine.Object.Instantiate(prefabs[p]);
+                    GameObject instance = parent != null
+                        ? UnityEngine.Object.Instantiate(prefabs[p], parent, false)
+                        : UnityEngine.Object.Instantiate(prefabs[p]);
+                    SpawnedObjects.Add(instance);
                     spawned++;
+                    if (spawned >= MaximumSpawnedPrefabs) break;
                 }
                 Debug.Log("E445: Loaded mod " + Path.GetFileName(files[i]) + " (" + prefabs.Length + " prefab assets).");
             }
