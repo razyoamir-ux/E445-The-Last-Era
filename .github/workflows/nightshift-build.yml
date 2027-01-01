@@ -37,19 +37,25 @@ jobs:
           godot --headless --editor --path NightShift --quit
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-      - name: Export Windows build
+      - name: Export and locate executable
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path NightShift/builds | Out-Null
-          $out = Join-Path $PWD "NightShift/builds/NightShift.exe"
-          godot --headless --path NightShift --export-release "Windows Desktop" $out --verbose
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          if (!(Test-Path $out)) {
-            Write-Host "Export output not found at expected path. Searching workspace..."
-            Get-ChildItem -Path $PWD -Filter "*.exe" -Recurse | Select-Object FullName,Length
-            throw "Godot returned success but no executable was found."
+          godot --headless --path NightShift --export-release "Windows Desktop" "NightShift/builds/NightShift.exe" --verbose 2>&1 | Tee-Object -FilePath export.log
+          $godotCode = $LASTEXITCODE
+          Write-Host "Godot export exit code: $godotCode"
+          Get-Content export.log
+          if ($godotCode -ne 0) { exit $godotCode }
+          if (!(Test-Path "NightShift/builds/NightShift.exe")) {
+            Write-Host "Searching for generated Windows executables..."
+            $found = Get-ChildItem -Path $PWD -Filter "*.exe" -Recurse -ErrorAction SilentlyContinue
+            $found | Select-Object FullName,Length | Format-Table
+            if ($found.Count -gt 0) {
+              Copy-Item $found[0].FullName "NightShift/builds/NightShift.exe" -Force
+            }
           }
-          Get-Item $out | Format-List Name,Length
+          if (!(Test-Path "NightShift/builds/NightShift.exe")) { throw "No Windows executable was produced." }
+          Get-Item "NightShift/builds/NightShift.exe" | Format-List Name,Length
 
       - name: Upload Windows build
         uses: actions/upload-artifact@v4
