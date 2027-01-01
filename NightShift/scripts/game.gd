@@ -13,6 +13,8 @@ var hud: CanvasLayer
 var objective_label: Label
 var status_label: Label
 var stamina_bar: ProgressBar
+var flashlight_charge_label: Label
+var flashlight_charge := 100.0
 var message_label: Label
 var menu_root: Control
 var game_started := false
@@ -112,6 +114,8 @@ func _build_world() -> void:
 	_spawn_fuse(Vector3(-12, 0.65, -4))
 	_spawn_fuse(Vector3(11, 0.65, 1))
 	_spawn_fuse(Vector3(-2, 0.65, 12))
+	_spawn_battery(Vector3(12, 0.55, -2))
+	_spawn_battery(Vector3(-12, 0.55, 5))
 
 func _make_material(color: Color, emission := false) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
@@ -184,6 +188,24 @@ func _spawn_fuse(pos: Vector3) -> void:
 	item.add_child(shape)
 	add_child(item)
 	fuse_nodes.append(item)
+	interactables.append(item)
+
+func _spawn_battery(pos: Vector3) -> void:
+	var item := Area3D.new()
+	item.position = pos
+	item.set_meta("kind", "battery")
+	var mesh := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(0.34, 0.3, 0.22)
+	mesh.mesh = box
+	mesh.material_override = _make_material(Color(0.95, 0.62, 0.12), true)
+	item.add_child(mesh)
+	var shape := CollisionShape3D.new()
+	var sphere := SphereShape3D.new()
+	sphere.radius = 1.0
+	shape.shape = sphere
+	item.add_child(shape)
+	add_child(item)
 	interactables.append(item)
 
 func _make_exit(pos: Vector3) -> void:
@@ -271,6 +293,10 @@ func _build_hud() -> void:
 	stamina_bar.value = 100
 	stamina_bar.show_percentage = false
 	hud.add_child(stamina_bar)
+	flashlight_charge_label = _label("چراغ‌قوه: ۱۰۰٪", 15, Color(0.95, 0.76, 0.35))
+	flashlight_charge_label.position = Vector2(34, 119)
+	flashlight_charge_label.size = Vector2(250, 24)
+	hud.add_child(flashlight_charge_label)
 	message_label = _label("", 24, Color(0.9, 0.82, 0.65))
 	message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	message_label.position = Vector2(250, 560)
@@ -363,7 +389,10 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause_game"):
 		_toggle_pause()
 	if event.is_action_pressed("flashlight"):
+		if flashlight_charge > 1.0:
 		flashlight.visible = not flashlight.visible
+	else:
+		_show_message("باتری چراغ‌قوه خالی است.")
 	if event.is_action_pressed("interact"):
 		_try_interact()
 
@@ -371,6 +400,7 @@ func _physics_process(delta: float) -> void:
 	if not game_started or game_over or won or get_tree().paused:
 		return
 	_move_player(delta)
+	_update_flashlight(delta)
 	_update_monster(delta)
 	_update_flicker(delta)
 	if message_timer > 0:
@@ -400,6 +430,16 @@ func _move_player(delta: float) -> void:
 		player.velocity.y = -0.1
 	player.move_and_slide()
 
+func _update_flashlight(delta: float) -> void:
+	if flashlight.visible:
+		flashlight_charge = maxf(0.0, flashlight_charge - 2.0 * delta)
+		if flashlight_charge <= 0.0:
+			flashlight.visible = false
+			_show_message("باتری چراغ‌قوه تمام شد. باتری پیدا کن.")
+	else:
+		flashlight_charge = minf(100.0, flashlight_charge + 0.25 * delta)
+	flashlight_charge_label.text = "شارژ چراغ‌قوه: %d٪" % int(flashlight_charge)
+
 func _try_interact() -> void:
 	var best: Node3D
 	var best_distance := 2.5
@@ -423,6 +463,11 @@ func _try_interact() -> void:
 		monster_speed += 0.22
 		_show_message("فیوز اضطراری دریافت شد. صدایی از راهرو آمد...")
 		_update_objective()
+	elif best.has_meta("kind") and best.get_meta("kind") == "battery":
+		flashlight_charge = minf(100.0, flashlight_charge + 48.0)
+		best.queue_free()
+		interactables.erase(best)
+		_show_message("باتری پیدا شد؛ شارژ چراغ‌قوه افزایش یافت.")
 	elif best.has_meta("exit"):
 		if fuses >= MAX_FUSES:
 			_finish_game(true)
