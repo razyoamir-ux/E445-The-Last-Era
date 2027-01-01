@@ -31,24 +31,25 @@ jobs:
           Copy-Item -Path "template-unpack/templates/*" -Destination $templateDir -Recurse -Force
           if (!(Test-Path (Join-Path $templateDir "windows_release_x86_64.exe"))) { throw "Windows release template missing." }
 
-      - name: Import project
-        run: godot --headless --editor --path NightShift --quit
+      - name: Import and validate project
+        shell: pwsh
+        run: |
+          godot --headless --editor --path NightShift --quit
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Export Windows build
         shell: pwsh
-        working-directory: NightShift
         run: |
-          New-Item -ItemType Directory -Force -Path builds | Out-Null
-          godot --headless --export-release "Windows Desktop"
+          New-Item -ItemType Directory -Force -Path NightShift/builds | Out-Null
+          $out = Join-Path $PWD "NightShift/builds/NightShift.exe"
+          godot --headless --path NightShift --export-release "Windows Desktop" $out --verbose
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          Get-ChildItem -Path builds | Format-Table Name,Length
-
-      - name: Verify output
-        shell: pwsh
-        working-directory: NightShift
-        run: |
-          if (!(Test-Path "builds/NightShift.exe")) { throw "Windows executable was not created." }
-          Get-Item "builds/NightShift.exe" | Format-List Name,Length
+          if (!(Test-Path $out)) {
+            Write-Host "Export output not found at expected path. Searching workspace..."
+            Get-ChildItem -Path $PWD -Filter "*.exe" -Recurse | Select-Object FullName,Length
+            throw "Godot returned success but no executable was found."
+          }
+          Get-Item $out | Format-List Name,Length
 
       - name: Upload Windows build
         uses: actions/upload-artifact@v4
