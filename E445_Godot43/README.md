@@ -1,9 +1,28 @@
 # E445: The Last Era — Godot 4.3
 
-Playable offline FPS vertical slice. Import the project in Godot 4.3 Standard and run `scenes/Main.tscn`.
+An early 3D first-person action prototype built for Godot 4.3 Standard using the Compatibility renderer. Open this folder in Godot and run `scenes/Main.tscn`.
 
-Controls: WASD move, mouse aim, left click fire, R reload, Space jump, Esc pause.
+## Current playable prototype
+- First-person camera, hitscan weapon, ammo and reload.
+- Sprint-like movement, short forward dash (Q), slide (hold Shift), jump (Space).
+- Industrial foundry arena built from low-cost procedural meshes.
+- Armored sentry robots with a glowing core and simple chase/melee behavior.
+- Three enemy waves, health/ammo HUD, pause and end-of-operation flow.
+- Persian-first menu and mission UI, with an English menu toggle.
+- Very Low and Low graphics profiles in the menu.
 
-Renderer: Compatibility (GL). Target profile: low-end PCs. Two Windows export presets are defined: Very Low and Low. Export templates are required to produce EXE files.
+## Controls
+- WASD: move
+- Mouse: look
+- Left mouse: fire
+- Q: dash
+- Hold Shift while moving: slide
+- Space: jump
+- R: reload
+- Esc: pause
 
-Current scope: dark industrial arena, first-person controls, weapon/ammo/reload, sentry AI, three waves, pause, victory/defeat flow, and graphics profile settings. This is an early playable vertical slice, not yet a finished commercial release. It still needs runtime QA, authored high-detail assets, animations, audio, campaign chapters, save checkpoints and final Windows exports.
+## Performance target
+Godot 4.3 Compatibility renderer. The scene uses primitive meshes, unshadowed lights and small material counts to keep the prototype suitable for older hardware. Very Low and Low are starting profiles, not measured performance guarantees.
+
+## Honest status
+This is still a prototype, not a finished ULTRAKILL-scale game. The arena and enemies are procedural blockout assets. Custom character/weapon models, authored textures and normal maps, animations, sound, campaign levels, save/checkpoints, accessibility testing, runtime QA and final Windows exports are still outstanding. Export templates are required to produce EXE files.
