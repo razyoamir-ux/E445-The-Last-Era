@@ -1,0 +1,55 @@
+name: Build E445 Godot 4.3
+
+on:
+  push:
+    branches: [godot-4.3-playable-build]
+    paths:
+      - "E445_Godot43/**"
+      - ".github/workflows/godot-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  export-windows:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download Godot 4.3
+        run: |
+          curl -L --fail --retry 3 -o godot.zip https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
+          unzip -q godot.zip -d godot-bin
+          chmod +x godot-bin/Godot_v4.3-stable_linux.x86_64
+          echo "$PWD/godot-bin" >> "$GITHUB_PATH"
+          mv godot-bin/Godot_v4.3-stable_linux.x86_64 godot-bin/godot
+
+      - name: Install export templates
+        run: |
+          curl -L --fail --retry 3 -o templates.tpz https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable"
+          unzip -q templates.tpz -d template-unpack
+          cp -R template-unpack/templates/. "$HOME/.local/share/godot/export_templates/4.3.stable/"
+
+      - name: Import and validate project
+        run: godot --headless --editor --path E445_Godot43 --quit
+
+      - name: Export Very Low
+        run: |
+          mkdir -p E445_Godot43/builds
+          godot --headless --path E445_Godot43 --export-release "Windows Desktop - Very Low" E445_Godot43/builds/E445_VeryLow.exe
+
+      - name: Export Low
+        run: godot --headless --path E445_Godot43 --export-release "Windows Desktop - Low" E445_Godot43/builds/E445_Low.exe
+
+      - name: Upload Windows builds
+        uses: actions/upload-artifact@v4
+        with:
+          name: E445-Windows-Godot43
+          path: |
+            E445_Godot43/builds/E445_VeryLow.exe
+            E445_Godot43/builds/E445_Low.exe
+          if-no-files-found: error
+          retention-days: 14
