@@ -15,11 +15,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Download Godot 4.3 console executable
-        shell: pwsh
-        run: |
-          Invoke-WebRequest -Uri "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_win64_console.exe" -OutFile godot_console.exe
-          .\godot_console.exe --version
+      - name: Setup Godot 4.3
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.3.0
+          use-dotnet: false
 
       - name: Install Godot export templates
         shell: pwsh
@@ -34,16 +34,18 @@ jobs:
       - name: Import and validate project
         shell: pwsh
         run: |
-          .\godot_console.exe --headless --editor --path NightShift --quit
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $p = Start-Process -FilePath $env:GODOT -ArgumentList @("--headless","--editor","--path","NightShift","--quit") -Wait -PassThru -NoNewWindow
+          Write-Host "Import exit code: $($p.ExitCode)"
+          if ($p.ExitCode -ne 0) { exit $p.ExitCode }
 
       - name: Export Windows executable
         shell: pwsh
         working-directory: NightShift
         run: |
           New-Item -ItemType Directory -Force -Path builds | Out-Null
-          ..\godot_console.exe --headless --path . --export-release "Windows Desktop" --verbose
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $p = Start-Process -FilePath $env:GODOT -ArgumentList @("--headless","--path",".","--export-release","Windows Desktop","builds/NightShift.exe") -Wait -PassThru -NoNewWindow
+          Write-Host "Export exit code: $($p.ExitCode)"
+          if ($p.ExitCode -ne 0) { exit $p.ExitCode }
           if (!(Test-Path "builds/NightShift.exe")) { throw "Expected builds/NightShift.exe was not created." }
           Get-Item "builds/NightShift.exe" | Format-List Name,Length
 
