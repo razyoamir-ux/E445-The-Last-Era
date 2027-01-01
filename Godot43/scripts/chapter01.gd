@@ -150,7 +150,7 @@ func _spawn_player() -> void:
     player.name = "Player"
     player.set_script(load("res://scripts/player.gd"))
     player.position = Vector3(0, 0.1, 17)
-    player.game = self
+    player.set("game", self)
     add_child(player)
 
 func _spawn_sentinels() -> void:
@@ -159,9 +159,9 @@ func _spawn_sentinels() -> void:
         guard.name = "Sentinel_%d" % i
         guard.set_script(load("res://scripts/sentinel.gd"))
         guard.position = [Vector3(-5, 0.1, -5), Vector3(5, 0.1, -11), Vector3(0, 0.1, -21)][i]
-        guard.player = player
-        guard.game = self
-        guard.patrol_offset = Vector3(2.8 + i, 0, 0)
+        guard.set("player", player)
+        guard.set("game", self)
+        guard.set("patrol_offset", Vector3(2.8 + i, 0, 0))
         add_child(guard)
         sentinels.append(guard)
 
@@ -318,10 +318,10 @@ func _process(_delta: float) -> void:
 func player_detected(guard: Node) -> void:
     if is_paused or is_complete:
         return
-    player.reset_to_checkpoint()
+    player.call("reset_to_checkpoint")
     for sentinel in sentinels:
         if is_instance_valid(sentinel):
-            sentinel.reset_guard()
+            sentinel.call("reset_guard")
     _toast("SENTINEL DETECTED YOU  /  RETURNING TO CHECKPOINT")
 
 func complete_chapter() -> void:
