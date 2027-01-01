@@ -32,10 +32,10 @@ func _input(event: InputEvent) -> void:
         camera.rotation.x = pitch
     if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
         if game:
-            game.toggle_pause()
+            game.call("toggle_pause")
 
 func _physics_process(delta: float) -> void:
-    if game == null or game.is_paused or game.is_complete:
+    if game == null or bool(game.get("is_paused")) or bool(game.get("is_complete")):
         return
     var input_vector := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
     var direction := (transform.basis * Vector3(input_vector.x, 0, input_vector.y)).normalized()
@@ -50,7 +50,7 @@ func _physics_process(delta: float) -> void:
         velocity.y = -0.2
     move_and_slide()
     if Input.is_action_just_pressed("interact"):
-        game.try_interact(global_position)
+        game.call("try_interact", global_position)
     if global_position.y < -8.0:
         reset_to_checkpoint()
 
