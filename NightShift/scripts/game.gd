@@ -464,7 +464,7 @@ func _toggle_pause() -> void:
 		return
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	var pause := AcceptDialog.new()
+	var pause := ConfirmationDialog.new()
 	pause.title = "بازی متوقف شد"
 	pause.dialog_text = "برای ادامه، دکمه تأیید را بزن."
 	pause.process_mode = Node.PROCESS_MODE_ALWAYS
