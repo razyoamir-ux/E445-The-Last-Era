@@ -49,6 +49,18 @@ jobs:
           if (!(Test-Path "builds/NightShift.exe")) { throw "Expected builds/NightShift.exe was not created." }
           Get-Item "builds/NightShift.exe" | Format-List Name,Length
 
+      - name: Runtime smoke test
+        shell: pwsh
+        working-directory: NightShift
+        run: |
+          $exe = Join-Path $PWD "builds/NightShift.exe"
+          $out = Join-Path $PWD "runtime.stdout.log"
+          $err = Join-Path $PWD "runtime.stderr.log"
+          $p = Start-Process -FilePath $exe -ArgumentList '--headless --quit-after 8' -Wait -PassThru -NoNewWindow -RedirectStandardOutput $out -RedirectStandardError $err
+          Write-Host "Runtime exit code: $($p.ExitCode)"
+          if (Test-Path $out) { Get-Content $out }
+          if (Test-Path $err) { Get-Content $err }
+          if ($p.ExitCode -ne 0) { throw "Exported game failed the runtime smoke test." }
       - name: Upload Windows build
         uses: actions/upload-artifact@v4
         with:
