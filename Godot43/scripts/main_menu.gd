@@ -3,6 +3,7 @@ extends Control
 var ring: MeshInstance3D
 var menu_panel: PanelContainer
 var popup: PanelContainer
+var popup_body: VBoxContainer
 var subtitle: Label
 
 func _ready() -> void:
@@ -211,7 +212,7 @@ func _start_game() -> void:
 func _open_chapters() -> void:
     _show_popup("CHAPTER SELECT", "Eight chapters are planned. Chapter 01 is playable in this build.")
     var list := VBoxContainer.new()
-    popup.add_child(list)
+    popup_body.add_child(list)
     for i in range(1, 9):
         var b := Button.new()
         var chapter_names := ["THE FIRST SIGNAL", "THE NAMELESS CITY", "LIBRARY OF THE FORGOTTEN", "SEVEN GATES", "THE MAKERS' SIN", "THE FINAL ORDER", "BEYOND THE MIRROR", "THE LAST ERA"]
@@ -226,7 +227,7 @@ func _open_chapters() -> void:
 func _open_settings() -> void:
     _show_popup("SETTINGS", "Changes are saved on this device.")
     var body := VBoxContainer.new()
-    popup.add_child(body)
+    popup_body.add_child(body)
     var vol_label := Label.new()
     vol_label.text = "MASTER VOLUME"
     body.add_child(vol_label)
@@ -262,18 +263,18 @@ func _show_popup(title_text: String, description: String) -> void:
     popup.custom_minimum_size = Vector2(620, 430)
     _style_panel(popup, Color(0.018, 0.02, 0.03, 0.97))
     add_child(popup)
-    var root := VBoxContainer.new()
-    root.add_theme_constant_override("separation", 12)
-    popup.add_child(root)
+    popup_body = VBoxContainer.new()
+    popup_body.add_theme_constant_override("separation", 12)
+    popup.add_child(popup_body)
     var title := Label.new()
     title.text = title_text
     title.add_theme_font_size_override("font_size", 24)
     title.add_theme_color_override("font_color", Color(1, 0.32, 0.2))
-    root.add_child(title)
+    popup_body.add_child(title)
     var desc := Label.new()
     desc.text = description
     desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    root.add_child(desc)
+    popup_body.add_child(desc)
 
 func _add_popup_close(parent: VBoxContainer) -> void:
     var close := Button.new()
