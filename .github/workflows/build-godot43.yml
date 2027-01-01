@@ -1,0 +1,83 @@
+name: Build E445 Godot 4.3 - Windows
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [godot-4.3-development]
+    paths:
+      - "Godot43/**"
+      - ".github/workflows/build-godot43.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  windows-build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download Godot 4.3 and export templates
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $godotZip = Join-Path $env:RUNNER_TEMP "godot43.zip"
+          $templatesZip = Join-Path $env:RUNNER_TEMP "godot43-templates.zip"
+          Invoke-WebRequest "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_win64_console.exe.zip" -OutFile $godotZip
+          Invoke-WebRequest "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz" -OutFile $templatesZip
+          Expand-Archive $godotZip -DestinationPath "$env:RUNNER_TEMP\godot43" -Force
+          Copy-Item $templatesZip "$env:RUNNER_TEMP\templates.zip"
+          Expand-Archive "$env:RUNNER_TEMP\templates.zip" -DestinationPath "$env:RUNNER_TEMP\godot43-templates" -Force
+          $godot = Get-ChildItem "$env:RUNNER_TEMP\godot43" -Filter "*console.exe" -Recurse | Select-Object -First 1
+          if (-not $godot) { throw "Godot 4.3 console executable was not found." }
+          "GODOT_EXE=$($godot.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append
+          $templateRoot = Join-Path $env:APPDATA "Godot\export_templates\4.3.stable"
+          New-Item -ItemType Directory -Force -Path $templateRoot | Out-Null
+          Copy-Item "$env:RUNNER_TEMP\godot43-templates\templates\*" $templateRoot -Recurse -Force
+
+      - name: Import project and export Windows build
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          New-Item -ItemType Directory -Force -Path "Godot43/build/windows" | Out-Null
+          New-Item -ItemType Directory -Force -Path "Godot43/build/release" | Out-Null
+          & $env:GODOT_EXE --headless --editor --path "$PWD/Godot43" --quit
+          if ($LASTEXITCODE -ne 0) { throw "Godot import failed with exit code $LASTEXITCODE" }
+          & $env:GODOT_EXE --headless --path "$PWD/Godot43" --export-release "Windows Desktop" "$PWD/Godot43/build/windows/E445.exe"
+          if ($LASTEXITCODE -ne 0) { throw "Godot Windows export failed with exit code $LASTEXITCODE" }
+          if (-not (Test-Path "Godot43/build/windows/E445.exe")) { throw "E445.exe was not created." }
+
+      - name: Create portable ZIP
+        shell: pwsh
+        run: |
+          Compress-Archive -Path "Godot43/build/windows/*" -DestinationPath "Godot43/build/release/E445-Portable.zip" -Force
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup installation failed." }
+
+      - name: Create Windows installer
+        shell: pwsh
+        run: |
+          $iscc = $env:ProgramFiles + " (x86)\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { throw "Inno Setup compiler was not found." }
+          & $iscc "Godot43/installer/E445.iss"
+          if ($LASTEXITCODE -ne 0) { throw "Installer build failed." }
+          if (-not (Test-Path "Godot43/build/release/E445-Setup.exe")) { throw "E445-Setup.exe was not created." }
+
+      - name: Upload portable build
+        uses: actions/upload-artifact@v4
+        with:
+          name: E445-Portable-Windows-x64
+          path: Godot43/build/release/E445-Portable.zip
+          if-no-files-found: error
+
+      - name: Upload installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: E445-Installer-Windows-x64
+          path: Godot43/build/release/E445-Setup.exe
+          if-no-files-found: error
