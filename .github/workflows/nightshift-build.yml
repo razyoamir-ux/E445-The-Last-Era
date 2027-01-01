@@ -15,11 +15,20 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Godot
+      - name: Setup Godot 4.3
         uses: chickensoft-games/setup-godot@v2
         with:
           version: 4.3.0
           use-dotnet: false
+
+      - name: Install Godot export templates
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz" -OutFile templates.tpz
+          Expand-Archive -LiteralPath templates.tpz -DestinationPath template-unpack -Force
+          $templateDir = Join-Path $env:APPDATA "Godot\export_templates\4.3.stable"
+          New-Item -ItemType Directory -Force -Path $templateDir | Out-Null
+          Copy-Item -Path "template-unpack/templates/*" -Destination $templateDir -Recurse -Force
 
       - name: Import project
         run: godot --headless --editor --path NightShift --quit
@@ -29,6 +38,7 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force -Path NightShift/builds | Out-Null
           godot --headless --path NightShift --export-release "Windows Desktop" builds/NightShift.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Verify output
         shell: pwsh
