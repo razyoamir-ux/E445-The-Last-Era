@@ -24,12 +24,12 @@ jobs:
           $ErrorActionPreference = "Stop"
           $godotZip = Join-Path $env:RUNNER_TEMP "godot43.zip"
           $templatesZip = Join-Path $env:RUNNER_TEMP "godot43-templates.zip"
-          Invoke-WebRequest "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_win64_console.exe.zip" -OutFile $godotZip
+          Invoke-WebRequest "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_win64.exe.zip" -OutFile $godotZip
           Invoke-WebRequest "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz" -OutFile $templatesZip
           Expand-Archive $godotZip -DestinationPath "$env:RUNNER_TEMP\godot43" -Force
           Copy-Item $templatesZip "$env:RUNNER_TEMP\templates.zip"
           Expand-Archive "$env:RUNNER_TEMP\templates.zip" -DestinationPath "$env:RUNNER_TEMP\godot43-templates" -Force
-          $godot = Get-ChildItem "$env:RUNNER_TEMP\godot43" -Filter "*console.exe" -Recurse | Select-Object -First 1
+          $godot = Get-ChildItem "$env:RUNNER_TEMP\godot43" -Filter "*win64.exe" -Recurse | Select-Object -First 1
           if (-not $godot) { throw "Godot 4.3 console executable was not found." }
           "GODOT_EXE=$($godot.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append
           $templateRoot = Join-Path $env:APPDATA "Godot\export_templates\4.3.stable"
