@@ -31,6 +31,10 @@ var fuse_nodes: Array[Node3D] = []
 var exit_door: Node3D
 var world_environment: WorldEnvironment
 var rng := RandomNumberGenerator.new()
+var monster_navigation := AStarGrid2D.new()
+var monster_path: Array[Vector2i] = []
+var monster_path_index := 0
+var monster_path_timer := 0.0
 
 func _ready() -> void:
 	rng.randomize()
@@ -105,6 +109,7 @@ func _build_world() -> void:
 	_add_light(Vector3(11, 3.2, 11), Color(0.2, 0.42, 0.55), 0.8, 8.0)
 	_add_light(Vector3(-11, 3.2, 11), Color(0.55, 0.12, 0.1), 0.65, 7.0)
 	_add_light(Vector3(0, 3.1, 0), Color(0.55, 0.58, 0.62), 0.5, 6.0)
+	_build_monster_navigation()
 
 	_make_terminal(Vector3(-12, 0.7, -11), "ترمینال امنیتی")
 	_make_terminal(Vector3(12, 0.7, -11), "اتاق کنترل")
@@ -212,6 +217,25 @@ func _make_exit(pos: Vector3) -> void:
 	exit_door = _make_box("Exit door", pos + Vector3(0, 1.5, 0), Vector3(2.2, 3, 0.3), Color(0.18, 0.08, 0.07))
 	exit_door.set_meta("exit", true)
 	interactables.append(exit_door)
+
+func _build_monster_navigation() -> void:
+	monster_navigation.region = Rect2i(0, 0, 34, 34)
+	monster_navigation.cell_size = Vector2.ONE
+	monster_navigation.offset = Vector2(-17, -17)
+	monster_navigation.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_NEVER
+	monster_navigation.update()
+	for x in range(34):
+		for z in range(34):
+			var world_x := float(x - 17)
+			var world_z := float(z - 17)
+			var blocked := absf(world_x) > 15.8 or absf(world_z) > 15.8
+			blocked = blocked or (absf(world_x + 7.0) < 0.7 and absf(world_z + 7.0) < 6.8)
+			blocked = blocked or (absf(world_x - 5.0) < 0.7 and absf(world_z + 9.0) < 6.3)
+			blocked = blocked or (absf(world_z - 5.0) < 0.7 and absf(world_x + 1.0) < 6.3)
+			blocked = blocked or (absf(world_x - 10.0) < 0.7 and absf(world_z - 7.0) < 5.3)
+			blocked = blocked or (absf(world_z - 8.0) < 0.7 and absf(world_x + 11.0) < 5.3)
+			if blocked:
+				monster_navigation.set_point_solid(Vector2i(x, z), true)
 
 func _build_player() -> void:
 	player = CharacterBody3D.new()
@@ -481,12 +505,24 @@ func _update_objective() -> void:
 func _update_monster(delta: float) -> void:
 	if not monster_active:
 		return
-	var target := player.global_position
-	var flat_target := Vector3(target.x, monster.position.y, target.z)
-	var distance := monster.position.distance_to(flat_target)
-	if distance > 0.1:
+	monster_path_timer -= delta
+	if monster_path_timer <= 0.0:
+		monster_path_timer = 0.45
+		var start_id := Vector2i(clampi(roundi(monster.position.x) + 17, 0, 33), clampi(roundi(monster.position.z) + 17, 0, 33))
+		var target_id := Vector2i(clampi(roundi(player.position.x) + 17, 0, 33), clampi(roundi(player.position.z) + 17, 0, 33))
+		monster_path = monster_navigation.get_id_path(start_id, target_id)
+		monster_path_index = 1 if monster_path.size() > 1 else 0
+	var destination := Vector3(player.position.x, monster.position.y, player.position.z)
+	if monster_path.size() > 0 and monster_path_index < monster_path.size():
+		var cell := monster_path[monster_path_index]
+		destination = Vector3(float(cell.x - 17), monster.position.y, float(cell.y - 17))
+		if Vector2(monster.position.x, monster.position.z).distance_to(Vector2(destination.x, destination.z)) < 0.25:
+			monster_path_index = mini(monster_path_index + 1, monster_path.size() - 1)
+	var flat_target := Vector3(destination.x, monster.position.y, destination.z)
+	var distance := monster.position.distance_to(Vector3(player.position.x, monster.position.y, player.position.z))
+	if monster.position.distance_to(flat_target) > 0.08:
 		monster.position = monster.position.move_toward(flat_target, monster_speed * delta)
-		monster.look_at(Vector3(target.x, monster.position.y + 1.0, target.z))
+		monster.look_at(Vector3(player.position.x, monster.position.y + 1.0, player.position.z))
 	if distance < 1.25:
 		_finish_game(false)
 
