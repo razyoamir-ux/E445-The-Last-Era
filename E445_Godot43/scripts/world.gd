@@ -91,7 +91,7 @@ func _pipe(a: Vector3, b: Vector3, radius: float, color: Color) -> void:
 	mesh.height = a.distance_to(b)
 	mesh_node.mesh = mesh
 	mesh_node.position = (a + b) * 0.5
-	mesh_node.look_at(b, Vector3.UP)
+	mesh_node.quaternion = Quaternion(Vector3.UP, (b - a).normalized())
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = color
 	mat.metallic = 0.78
