@@ -43,7 +43,7 @@ jobs:
         working-directory: NightShift
         run: |
           New-Item -ItemType Directory -Force -Path builds | Out-Null
-          $p = Start-Process -FilePath $env:GODOT -ArgumentList @("--headless","--path",".","--export-release","Windows Desktop","builds/NightShift.exe") -Wait -PassThru -NoNewWindow
+          $p = Start-Process -FilePath $env:GODOT -ArgumentList '--headless --path . --export-release "Windows Desktop" "builds/NightShift.exe"' -Wait -PassThru -NoNewWindow
           Write-Host "Export exit code: $($p.ExitCode)"
           if ($p.ExitCode -ne 0) { exit $p.ExitCode }
           if (!(Test-Path "builds/NightShift.exe")) { throw "Expected builds/NightShift.exe was not created." }
