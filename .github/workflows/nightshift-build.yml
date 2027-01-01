@@ -41,7 +41,8 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path NightShift/builds | Out-Null
-          & "$env:GODOT" --headless --path NightShift --export-release "Windows Desktop" "NightShift/builds/NightShift.exe" --verbose *> export.log
+          godot --version
+          godot --headless --path NightShift --export-release "Windows Desktop" "NightShift/builds/NightShift.exe" --verbose *> export.log
           $godotCode = $LASTEXITCODE
           Write-Host "Godot export exit code: $godotCode"
           Get-Content export.log
