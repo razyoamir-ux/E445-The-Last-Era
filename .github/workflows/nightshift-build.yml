@@ -37,26 +37,19 @@ jobs:
           godot --headless --editor --path NightShift --quit
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-      - name: Export and locate executable
+      - name: Export Windows executable
         shell: pwsh
+        working-directory: NightShift
         run: |
-          New-Item -ItemType Directory -Force -Path NightShift/builds | Out-Null
+          New-Item -ItemType Directory -Force -Path builds | Out-Null
+          Write-Host "Godot command:"
+          Get-Command godot | Format-List Name,Source,CommandType
           godot --version
-          godot --headless --path NightShift --export-release "Windows Desktop" "NightShift/builds/NightShift.exe" --verbose *> export.log
-          $godotCode = $LASTEXITCODE
-          Write-Host "Godot export exit code: $godotCode"
-          Get-Content export.log
-          if ($godotCode -ne 0) { exit $godotCode }
-          if (!(Test-Path "NightShift/builds/NightShift.exe")) {
-            Write-Host "Searching for generated Windows executables..."
-            $found = Get-ChildItem -Path $PWD -Filter "*.exe" -Recurse -ErrorAction SilentlyContinue
-            $found | Select-Object FullName,Length | Format-Table
-            if ($found.Count -gt 0) {
-              Copy-Item $found[0].FullName "NightShift/builds/NightShift.exe" -Force
-            }
-          }
-          if (!(Test-Path "NightShift/builds/NightShift.exe")) { throw "No Windows executable was produced." }
-          Get-Item "NightShift/builds/NightShift.exe" | Format-List Name,Length
+          godot --headless --path . --export-release "Windows Desktop" --verbose
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Write-Host "Build directory contents:"
+          Get-ChildItem -Path builds -Force | Select-Object FullName,Length | Format-Table
+          if (!(Test-Path "builds/NightShift.exe")) { throw "Expected builds/NightShift.exe was not created." }
 
       - name: Upload Windows build
         uses: actions/upload-artifact@v4
