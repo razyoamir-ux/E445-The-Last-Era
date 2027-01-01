@@ -1,0 +1,36 @@
+name: Night Shift Windows Build
+
+on:
+  push:
+    branches: [horror-godot-4.3]
+    paths:
+      - 'NightShift/**'
+      - '.github/workflows/nightshift-build.yml'
+  workflow_dispatch:
+
+jobs:
+  export-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Godot
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.3.0
+          use-dotnet: false
+
+      - name: Import project
+        run: godot --headless --editor --path NightShift --quit
+
+      - name: Export templates
+        run: godot --headless --path NightShift --export-release "Windows Desktop" NightShift/builds/NightShift.exe
+        shell: pwsh
+
+      - name: Upload Windows build
+        uses: actions/upload-artifact@v4
+        with:
+          name: NightShift-Windows
+          path: NightShift/builds/
+          if-no-files-found: error
