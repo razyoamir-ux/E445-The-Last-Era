@@ -95,7 +95,7 @@ func reset_guard() -> void:
     contact_cooldown = 1.2
 
 func _physics_process(delta: float) -> void:
-    if not is_instance_valid(player) or game == null or game.is_paused or game.is_complete:
+    if not is_instance_valid(player) or game == null or bool(game.get("is_paused")) or bool(game.get("is_complete")):
         return
     contact_cooldown = maxf(0.0, contact_cooldown - delta)
     var to_player := player.global_position - global_position
@@ -123,4 +123,4 @@ func _physics_process(delta: float) -> void:
     move_and_slide()
     if distance < 1.25 and contact_cooldown <= 0:
         contact_cooldown = 2.0
-        game.player_detected(self)
+        game.call("player_detected", self)
