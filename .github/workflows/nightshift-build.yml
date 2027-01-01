@@ -24,13 +24,21 @@ jobs:
       - name: Import project
         run: godot --headless --editor --path NightShift --quit
 
-      - name: Export templates
-        run: godot --headless --path NightShift --export-release "Windows Desktop" NightShift/builds/NightShift.exe
+      - name: Export Windows build
         shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path NightShift/builds | Out-Null
+          godot --headless --path NightShift --export-release "Windows Desktop" builds/NightShift.exe
+
+      - name: Verify output
+        shell: pwsh
+        run: |
+          if (!(Test-Path "NightShift/builds/NightShift.exe")) { throw "Windows executable was not created." }
+          Get-Item "NightShift/builds/NightShift.exe" | Format-List Name,Length
 
       - name: Upload Windows build
         uses: actions/upload-artifact@v4
         with:
           name: NightShift-Windows
-          path: NightShift/builds/
+          path: NightShift/builds/NightShift.exe
           if-no-files-found: error
